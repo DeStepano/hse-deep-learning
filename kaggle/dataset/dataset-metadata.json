@@ -1,0 +1,11 @@
+{
+ "title": "HW1 EdgeMTSC Data",
+ "id": "lisalizka/hw1-edgemtsc-data",
+ "licenses": [
+  {
+   "name": "CC0-1.0"
+  }
+ ],
+ "subtitle": "AWR npy and self-contained notebook for HW1 EdgeMTSC",
+ "description": "ArticularyWordRecognition preprocessed npy from the EdgeMTSC repository and the self-contained HW1 notebook."
+}

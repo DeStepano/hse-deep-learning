@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Kaggle artifacts that are not sources
+kaggle/dataset/*.npy
+kaggle/dataset/hw1_edge_mtsc.ipynb
+kaggle/*/smoke.ipynb
+kaggle/cpu_smoke/
+kaggle/full_smoke/
+kaggle/synth_probe/
+kaggle/corr_probe/
+kaggle/cpu_full/
+kaggle/cpu_full2/
+kaggle/final/
+
+# local temporary
+*.log

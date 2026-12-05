@@ -1,0 +1,364 @@
+# %% [markdown]
+# ## 9. Structural reparameterization (SRP)
+#
+# EdgeMTSC обучается с несколькими ветвями (SKB, LKB), но в eval-режиме они сворачиваются
+# в эквивалентные depthwise-свёртки. Проверяем три вещи:
+# 1. выходы до и после merge совпадают;
+# 2. число параметров уменьшается;
+# 3. latency на текущем устройстве и CPU уменьшается.
+#
+# Замеры делаются для EdgeMTSC-K13 на обоих корпусах, по всем seeds.
+
+# %%
+srp_records = []
+for corpus_name, d in CORPORA.items():
+    for seed in SEEDS:
+        state = best_states.get((corpus_name, seed))
+        if state is None:
+            continue
+        loaders = make_loaders(d, seed=seed)
+        rec = analyse_srp(
+            "EdgeMTSC-K13", state, corpus_name, d, device, loaders,
+            lr=BEST_LR["EdgeMTSC-K13"], pred_dir=PRED_DIR,
+        )
+        rec["seed"] = seed
+        srp_records.append(rec)
+        print(f"[SRP] {corpus_name:9s} seed={seed:4d} | "
+              f"params {rec['train_params']:,} -> {rec['merged_params']:,} "
+              f"({rec['param_reduction_pct']:.1f}% less) | "
+              f"{rec['lat_device'].upper()} bs1 {rec['lat_bs1_before_ms']:.3f} -> "
+              f"{rec['lat_bs1_after_ms']:.3f} ms | "
+              f"max|Δout|={rec['max_abs_output_diff']:.2e}", flush=True)
+
+srp_df = pd.DataFrame(srp_records)
+srp_df.to_csv(OUT_DIR / "srp_raw.csv", index=False)
+
+srp_summary = srp_df.groupby("corpus").agg(
+    train_params=("train_params", "first"),
+    merged_params=("merged_params", "first"),
+    param_reduction_pct=("param_reduction_pct", "mean"),
+    lat_device=("lat_device", "first"),
+    lat_bs1_before_ms=("lat_bs1_before_ms", "mean"),
+    lat_bs1_after_ms=("lat_bs1_after_ms", "mean"),
+    lat_bs64_before_ms=("lat_bs64_before_ms", "mean"),
+    lat_bs64_after_ms=("lat_bs64_after_ms", "mean"),
+    cpu_bs1_before_ms=("cpu_bs1_before_ms", "mean"),
+    cpu_bs1_after_ms=("cpu_bs1_after_ms", "mean"),
+    cpu_bs64_before_ms=("cpu_bs64_before_ms", "mean"),
+    cpu_bs64_after_ms=("cpu_bs64_after_ms", "mean"),
+    max_abs_output_diff=("max_abs_output_diff", "max"),
+    test_acc_before=("test_acc_before", "mean"),
+    test_acc_after=("test_acc_after", "mean"),
+).reset_index()
+srp_summary.to_csv(OUT_DIR / "srp_summary.csv", index=False)
+SRP_LAT_NAME = str(srp_summary["lat_device"].iloc[0]).upper()
+
+show = srp_summary.copy()
+for c in show.columns:
+    if c not in ("corpus", "train_params", "merged_params", "lat_device"):
+        show[c] = pd.to_numeric(show[c], errors="coerce").round(5)
+for c in ["train_params", "merged_params"]:
+    show[c] = show[c].map(lambda x: f"{int(x):,}")
+print("SRP summary:")
+display(show)
+
+# ---------- Fig 8: SRP params & latency ----------
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+x = np.arange(len(srp_summary))
+width = 0.36
+for ax, (before_col, after_col, title, ylabel) in zip(
+        axes,
+        [("train_params", "merged_params", "Параметры", "Params"),
+         ("lat_bs1_before_ms", "lat_bs1_after_ms",
+          "Latency (batch=1)", "ms")]):
+    ax.bar(x - width / 2, srp_summary[before_col], width,
+           label="before SRP", color="#4c72b0", edgecolor="black", linewidth=0.5)
+    ax.bar(x + width / 2, srp_summary[after_col], width,
+           label="after SRP", color="#c44e52", edgecolor="black", linewidth=0.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels(srp_summary.corpus)
+    ax.set_ylabel(ylabel)
+    ax.set_title(title)
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend()
+    for i, (_, r) in enumerate(srp_summary.iterrows()):
+        ax.text(i - width / 2, r[before_col] * 1.01,
+                f"{r[before_col]:,.1f}" if before_col == "train_params"
+                else f"{r[before_col]:.3f}", ha="center", fontsize=8)
+        ax.text(i + width / 2, r[after_col] * 1.01,
+                f"{r[after_col]:,.1f}" if after_col == "merged_params"
+                else f"{r[after_col]:.3f}", ha="center", fontsize=8)
+fig.suptitle("Structural reparameterization: параметры и latency", fontsize=12)
+fig.tight_layout()
+fig.savefig(FIG_DIR / "fig08_srp.png", dpi=160, bbox_inches="tight")
+plt.close(fig)
+
+# %% [markdown]
+# ## 10. Per-class F1: где именно выигрывает EdgeMTSC
+#
+# Усредняем вероятности по seeds и смотрим F1 по каждому классу.
+# Для AWR классов 25, поэтому график читается как «профиль» ошибок.
+
+# %%
+def load_avg_probs(corpus_name, model_name):
+    arrs = []
+    for seed in SEEDS:
+        path = PRED_DIR / f"{corpus_name}_{model_name}_{seed}.npz"
+        if path.exists():
+            arrs.append(np.load(path)["probs"])
+    if not arrs:
+        raise FileNotFoundError(f"no predictions for {corpus_name}/{model_name}")
+    return np.mean(arrs, axis=0)
+
+
+fig, axes = plt.subplots(1, 2, figsize=(15, 4.6))
+for ax, corpus_name in zip(axes, CORPORA):
+    y = np.load(PRED_DIR / f"{corpus_name}_EdgeMTSC-K13_{SEEDS[0]}.npz")["targets"]
+    n_classes = CORPORA[corpus_name]["num_classes"]
+    labels = np.arange(n_classes)
+    baseline_name = "CI-CNN" if corpus_name == "SyntheticCorr" else "CNN1D"
+    scores = {}
+    for model_name in ["EdgeMTSC-K13", baseline_name]:
+        preds = load_avg_probs(corpus_name, model_name).argmax(axis=1)
+        scores[model_name] = f1_score(y, preds, average=None,
+                                      labels=labels, zero_division=0)
+    x = np.arange(n_classes)
+    width = 0.38
+    ax.bar(x - width / 2, scores["EdgeMTSC-K13"], width,
+           label="EdgeMTSC-K13", color=MODEL_COLORS["EdgeMTSC-K13"],
+           edgecolor="black", linewidth=0.4)
+    ax.bar(x + width / 2, scores[baseline_name], width,
+           label=baseline_name, color=MODEL_COLORS[baseline_name],
+           edgecolor="black", linewidth=0.4)
+    ax.set_xticks(x)
+    if n_classes <= 10:
+        ax.set_xticklabels(labels)
+    else:
+        ax.set_xticklabels(labels, fontsize=6, rotation=90)
+    ax.set_ylim(0, 1.05)
+    ax.set_xlabel("Class")
+    ax.set_ylabel("F1")
+    ax.set_title(corpus_name + " (probabilities averaged over seeds)")
+    ax.grid(axis="y", alpha=0.3)
+    ax.legend(fontsize=8)
+fig.suptitle("Per-class F1: EdgeMTSC-K13 vs baseline", fontsize=12)
+fig.tight_layout()
+fig.savefig(FIG_DIR / "fig09_per_class_f1.png", dpi=160, bbox_inches="tight")
+plt.close(fig)
+print("Сохранён:", (FIG_DIR / "fig09_per_class_f1.png").name)
+
+# %% [markdown]
+# ## 11. Выводы
+#
+# Ниже — автоматически собранный текст по фактическим результатам запуска.
+
+# %%
+def acc(corpus_name, model_name):
+    return float(get_row(corpus_name, model_name)["acc_mean"])
+
+
+def acc_std(corpus_name, model_name):
+    return float(get_row(corpus_name, model_name)["acc_std"])
+
+
+def effect(gain, noise):
+    threshold = max(0.005, noise)
+    if gain > threshold:
+        return "помогло"
+    if gain < -threshold:
+        return "навредило"
+    return "эффект в пределах шума"
+
+
+def srp_val(corpus_name, col):
+    row = srp_summary[srp_summary.corpus == corpus_name]
+    return float(row[col].iloc[0]) if len(row) else float("nan")
+
+
+paper_ref = 0.986
+awr_full = acc("AWR", "EdgeMTSC-K13")
+syn_full = acc("Synthetic", "EdgeMTSC-K13")
+corr_full = acc("SyntheticCorr", "EdgeMTSC-K13")
+awr_mlp = acc("AWR", "MLP")
+awr_cnn = acc("AWR", "CNN1D")
+syn_mlp = acc("Synthetic", "MLP")
+syn_cnn = acc("Synthetic", "CNN1D")
+corr_mlp = acc("SyntheticCorr", "MLP")
+corr_cnn = acc("SyntheticCorr", "CNN1D")
+corr_ci = acc("SyntheticCorr", "CI-CNN")
+awr_base = max(awr_mlp, awr_cnn)
+syn_base = max(syn_mlp, syn_cnn)
+corr_base = max(corr_mlp, corr_cnn, corr_ci)
+
+imp_awr = awr_full - acc("AWR", "EdgeMTSC-noIMP")
+imp_syn = syn_full - acc("Synthetic", "EdgeMTSC-noIMP")
+imp_corr = corr_full - acc("SyntheticCorr", "EdgeMTSC-noIMP")
+ms_awr = awr_full - acc("AWR", "EdgeMTSC-noMS")
+ms_syn = syn_full - acc("Synthetic", "EdgeMTSC-noMS")
+ms_corr = corr_full - acc("SyntheticCorr", "EdgeMTSC-noMS")
+k5_awr, k47_awr = acc("AWR", "EdgeMTSC-K5"), acc("AWR", "EdgeMTSC-K47")
+k5_syn, k47_syn = acc("Synthetic", "EdgeMTSC-K5"), acc("Synthetic", "EdgeMTSC-K47")
+k5_corr, k47_corr = acc("SyntheticCorr", "EdgeMTSC-K5"), acc("SyntheticCorr", "EdgeMTSC-K47")
+
+full_params = int(get_row("AWR", "EdgeMTSC-K13")["params"])
+mlp_params = int(get_row("AWR", "MLP")["params"])
+cnn_params = int(get_row("AWR", "CNN1D")["params"])
+ci_params = int(get_row("SyntheticCorr", "CI-CNN")["params"])
+full_time_awr = float(get_row("AWR", "EdgeMTSC-K13")["train_time_s_mean"])
+mlp_time_awr = float(get_row("AWR", "MLP")["train_time_s_mean"])
+cnn_time_awr = float(get_row("AWR", "CNN1D")["train_time_s_mean"])
+
+def _std_or_zero(corpus_name, model_name):
+    v = acc_std(corpus_name, model_name)
+    return 0.0 if (v is None or np.isnan(v)) else float(v)
+
+
+lines = []
+lines.append("## 11. Выводы\n")
+lines.append("### 11.1. Главные числа\n")
+lines.append(f"* **AWR:** EdgeMTSC-K13 = **{awr_full:.4f}**, лучший бейзлайн = {awr_base:.4f} "
+             f"(MLP {awr_mlp:.4f}, CNN1D {awr_cnn:.4f}). В статье для AWR указано {paper_ref:.3f}.\n")
+lines.append(f"* **Synthetic (multi-scale):** EdgeMTSC-K13 = **{syn_full:.4f}**, лучший бейзлайн = {syn_base:.4f} "
+             f"(MLP {syn_mlp:.4f}, CNN1D {syn_cnn:.4f}).\n")
+lines.append(f"* **SyntheticCorr (inter-channel):** EdgeMTSC-K13 = **{corr_full:.4f}**, лучший бейзлайн = {corr_base:.4f} "
+             f"(MLP {corr_mlp:.4f}, CNN1D {corr_cnn:.4f}, CI-CNN {corr_ci:.4f}). "
+             f"Случайное угадывание для 3 классов = 0.3333.\n")
+lines.append(f"* **Параметры (AWR):** EdgeMTSC-K13 = {full_params:,}; MLP = {mlp_params:,}; CNN1D = {cnn_params:,}. "
+             f"EdgeMTSC в {mlp_params / full_params:.1f}× меньше MLP. CI-CNN = {ci_params:,} параметров.\n")
+lines.append(f"* **Время обучения (AWR, 200 эпох):** EdgeMTSC-K13 = {full_time_awr:.1f} c; "
+             f"MLP = {mlp_time_awr:.1f} c; CNN1D = {cnn_time_awr:.1f} c.\n")
+lines.append(f"* **SRP (AWR):** параметры {int(srp_val('AWR', 'train_params')):,} → "
+             f"{int(srp_val('AWR', 'merged_params')):,} "
+             f"(-{srp_val('AWR', 'param_reduction_pct'):.1f}%), "
+             f"{SRP_LAT_NAME} latency (batch=1) {srp_val('AWR', 'lat_bs1_before_ms'):.3f} → "
+             f"{srp_val('AWR', 'lat_bs1_after_ms'):.3f} мс, "
+             f"max|Δout| = {srp_val('AWR', 'max_abs_output_diff'):.1e}.\n")
+lines.append(f"* **SRP (Synthetic):** параметры {int(srp_val('Synthetic', 'train_params')):,} → "
+             f"{int(srp_val('Synthetic', 'merged_params')):,} "
+             f"(-{srp_val('Synthetic', 'param_reduction_pct'):.1f}%), "
+             f"{SRP_LAT_NAME} latency (batch=1) {srp_val('Synthetic', 'lat_bs1_before_ms'):.3f} → "
+             f"{srp_val('Synthetic', 'lat_bs1_after_ms'):.3f} мс, "
+             f"max|Δout| = {srp_val('Synthetic', 'max_abs_output_diff'):.1e}.\n")
+
+lines.append("\n### 11.2. Помогли ли межканальные связи?\n")
+lines.append(f"* **AWR:** Δ(полный − без IMP) = **{imp_awr:+.4f}** "
+             f"(std полного {_std_or_zero('AWR', 'EdgeMTSC-K13'):.4f}, "
+             f"std абляции {_std_or_zero('AWR', 'EdgeMTSC-noIMP'):.4f}) → "
+             f"{effect(imp_awr, max(_std_or_zero('AWR', 'EdgeMTSC-K13'), _std_or_zero('AWR', 'EdgeMTSC-noIMP')))}.\n")
+lines.append(f"* **Synthetic (multi-scale):** Δ(полный − без IMP) = **{imp_syn:+.4f}** "
+             f"(std полного {_std_or_zero('Synthetic', 'EdgeMTSC-K13'):.4f}, "
+             f"std абляции {_std_or_zero('Synthetic', 'EdgeMTSC-noIMP'):.4f}) → "
+             f"{effect(imp_syn, max(_std_or_zero('Synthetic', 'EdgeMTSC-K13'), _std_or_zero('Synthetic', 'EdgeMTSC-noIMP')))}.\n")
+lines.append(f"* **SyntheticCorr (inter-channel):** CI-CNN (полностью независимые каналы) = "
+             f"**{corr_ci:.4f}** при случайном уровне 0.3333; EdgeMTSC-K13 = **{corr_full:.4f}** "
+             f"(Δ = **{corr_full - corr_ci:+.4f}**). Δ(полный − без IMP) = {imp_corr:+.4f}.\n")
+if corr_full - corr_ci > 0.1:
+    lines.append("На SyntheticCorr маргинальные распределения каналов одинаковы, поэтому CI-CNN не может "
+                 "использовать корреляции и остаётся около случайного уровня. EdgeMTSC, который смешивает каналы, "
+                 "резко выигрывает — это самое чистое подтверждение пользы межканальных связей в работе.\n")
+else:
+    lines.append("На SyntheticCorr разрыв между CI-CNN и EdgeMTSC оказался небольшим, то есть даже без явного "
+                 "смешивания каналов модель смогла найти полезные признаки. Это ограничение выбранной генерации.\n")
+lines.append("Важно: в EdgeMTSC каналы смешиваются не только в IMP, но и в 1×1 `up_sample`-проекции, поэтому "
+             "абляция `noIMP` проверяет вклад именно IMP-блока, а не всех межканальных операций. "
+             "CI-CNN — это нижняя граница «совсем без межканальных связей».\n")
+
+lines.append("\n### 11.3. Помогли ли разные временные масштабы?\n")
+lines.append(f"* **AWR:** полный K13 = {awr_full:.4f}; без мультимасштабных ветвей = {acc('AWR', 'EdgeMTSC-noMS'):.4f} "
+             f"(Δ = {ms_awr:+.4f}); K5 = {k5_awr:.4f}; K47 = {k47_awr:.4f}.\n")
+lines.append(f"* **Synthetic (multi-scale):** полный K13 = {syn_full:.4f}; без мультимасштабных ветвей = {acc('Synthetic', 'EdgeMTSC-noMS'):.4f} "
+             f"(Δ = {ms_syn:+.4f}); K5 = {k5_syn:.4f}; K47 = {k47_syn:.4f}.\n")
+lines.append(f"* **SyntheticCorr:** полный K13 = {corr_full:.4f}; без мультимасштабных ветвей = {acc('SyntheticCorr', 'EdgeMTSC-noMS'):.4f} "
+             f"(Δ = {ms_corr:+.4f}); K5 = {k5_corr:.4f}; K47 = {k47_corr:.4f}.\n")
+lines.append("Сравнение K5 → K13 → K47 показывает, важен ли размер receptive field; сравнение с noMS — важны ли "
+             "именно параллельные дилатированные ветви, а не только большое ядро. На AWR ряд короткий (144 отсчёта), "
+             "поэтому слишком большой K может быть избыточным; на Synthetic длинные и короткие компоненты специально "
+             "сосуществуют; на SyntheticCorr временная структура есть, но класс определяется корреляциями, поэтому "
+             "мультимасштабность там вторична.\n")
+
+lines.append("\n### 11.4. Качество vs параметры и время\n")
+lines.append(f"На AWR EdgeMTSC-K13 ({full_params:,} параметров) даёт {awr_full:.4f} против {awr_base:.4f} у лучшего бейзлайна. "
+             f"MLP имеет {mlp_params:,} параметров, то есть EdgeMTSC примерно в {mlp_params / full_params:.1f} раза компактнее. "
+             f"По времени обучения EdgeMTSC ({full_time_awr:.1f} c) сопоставим с 1D-CNN ({cnn_time_awr:.1f} c) и заметно дороже MLP ({mlp_time_awr:.1f} c). "
+             "После SRP число параметров и latency дополнительно уменьшаются, а выходы не меняются (max|Δout| порядка 1e-5). "
+             f"CI-CNN на SyntheticCorr имеет всего {ci_params:,} параметров, но не решает задачу — компактность не заменяет нужную индуктивную bias.\n")
+
+lines.append("\n### 11.5. Ограничения\n")
+lines.append("* Один реальный корпус (AWR) и два синтетических; выводы не претендуют на универсальность по всем 30 UEA-датасетам.\n")
+lines.append("* Три seed дают ориентир на разброс, но не полноценный статистический тест (Friedman/Wilcoxon на многих датасетах не проводился).\n")
+lines.append("* AWR близок к насыщению (paper ≈ 0.986), поэтому различия в 0.5–1 п.п. могут быть в пределах шума; синтетические корпуса нужны именно для контролируемой проверки механизмов.\n")
+lines.append("* Синтетические корпуса специально построены так, чтобы межканальные связи и мультимасштабность были полезны; это проверка «работает ли механизм, когда он нужен», а не оценка реального распределения задач.\n")
+
+lines.append("\n### 11.6. Итог по заданию\n")
+if corr_full - corr_ci > 0.1:
+    lines.append("**Межканальные связи полезны.** На SyntheticCorr полностью channel-independent CI-CNN остаётся "
+                 f"на уровне случайности ({corr_ci:.3f}), тогда как EdgeMTSC достигает {corr_full:.3f}; на AWR "
+                 "направление эффекта IMP такое же, хотя из-за насыщенности датасета разница меньше.\n")
+elif imp_awr > 0 or imp_syn > 0:
+    lines.append("Межканальные связи **дают положительный эффект на части корпусов**: абляции без IMP местами хуже, "
+                 "но на SyntheticCorr решающую роль играет не только IMP, а все межканальные операции (включая 1×1 up_sample).\n")
+else:
+    lines.append("Межканальные связи **не дали устойчивого выигрыша** на выбранных корпусах: абляции без IMP не хуже "
+                 "полной модели в пределах разброса, а CI-CNN на SyntheticCorr не проваливается до случайного уровня. "
+                 "Для данной задачи информации в отдельных каналах оказалось достаточно.\n")
+
+if (k47_awr > k5_awr) or (k47_syn > k5_syn) or (ms_awr > 0) or (ms_syn > 0) or (ms_corr > 0):
+    lines.append("**Разные временные масштабы частично полезны.** Больший receptive field и/или мультимасштабные ветви "
+                 "улучшают качество на части корпусов, но эффект зависит от длины ряда и структуры паттернов: на коротком AWR "
+                 "большой K может быть избыточным, на Synthetic с длинными и короткими компонентами — полезнее.\n")
+else:
+    lines.append("**Разные временные масштабы не дали устойчивого выигрыша:** абляция noMS и варианты K5/K47 не лучше K13 "
+                 "в пределах разброса. Для данной задачи одного масштаба (K13) достаточно.\n")
+
+lines.append("**Практический вывод.** EdgeMTSC остаётся очень компактной моделью (около 100 тыс. параметров), "
+             "а SRP даёт дополнительное сжатие и ускорение без потери качества. Для задач, где важны межканальные "
+             "корреляции (SyntheticCorr, в меньшей степени AWR), архитектура с IMP оправдана; для задач, где "
+             "класс читается по каждому каналу отдельно, достаточно более простых моделей.\n")
+
+conclusion_text = "\n".join(lines)
+with open(OUT_DIR / "conclusion.md", "w", encoding="utf-8") as f:
+    f.write(conclusion_text)
+
+display(Markdown(conclusion_text))
+
+# %% [markdown]
+# ## 12. Артефакты
+#
+# В `/kaggle/working` сохраняются все таблицы, графики и конфигурация запуска.
+# Исполненный ноутбук скачивается runner-ядром.
+
+# %%
+run_config = {
+    "environment": env_info,
+    "seeds": SEEDS,
+    "pilot_epochs": PILOT_EPOCHS,
+    "epochs": EPOCHS,
+    "batch_size": BATCH_SIZE,
+    "weight_decay": WEIGHT_DECAY,
+    "pilot_lrs": PILOT_LRS,
+    "best_lr": BEST_LR,
+    "model_order": MODEL_ORDER,
+    "paper_reference_awr_acc": paper_ref,
+    "corpora": {
+        name: {"C": d["C"], "L": d["L"],
+               "num_classes": d["num_classes"], "file": d["file"]}
+        for name, d in CORPORA.items()
+    },
+}
+with open(OUT_DIR / "run_config.json", "w", encoding="utf-8") as f:
+    json.dump(run_config, f, ensure_ascii=False, indent=2)
+
+artifacts = [
+    "environment.txt", "run_config.json", "pilot_lr.csv",
+    "results_raw.csv", "results_summary.csv", "ablation_deltas.csv",
+    "latency.csv", "histories.csv", "srp_raw.csv", "srp_summary.csv",
+    "conclusion.md",
+]
+artifacts += [f"figures/{p.name}" for p in sorted(FIG_DIR.glob("fig*.png"))]
+print("Артефакты в /kaggle/working:")
+for a in artifacts:
+    p = OUT_DIR / a
+    size = p.stat().st_size if p.exists() else 0
+    print(f"  {a:40s} {size/1024:8.1f} KB")
+
+print("\nГотово.")

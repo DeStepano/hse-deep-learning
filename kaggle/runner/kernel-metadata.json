@@ -1,0 +1,16 @@
+{
+ "id": "lisalizka/hw1-edge-mtsc-run",
+ "title": "hw1 edge mtsc run",
+ "code_file": "runner.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": false,
+ "dataset_sources": [
+  "lisalizka/hw1-edgemtsc-data"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [],
+ "model_sources": []
+}

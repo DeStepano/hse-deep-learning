@@ -1,0 +1,7 @@
+# Kaggle image already contains these packages; versions used in the run are in results/environment.txt
+torch>=2.0
+numpy
+pandas
+scikit-learn
+matplotlib
+nbformat
