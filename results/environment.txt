@@ -1,0 +1,11 @@
+python: 3.13.18
+platform: Linux-6.18.55+-x86_64-with-glibc2.39
+torch: 2.11.0+cpu
+cuda: None
+cuda_available: False
+cpu: Intel(R) Xeon(R) CPU @ 2.20GHz
+cpu_count: 4
+ram_gb: 31.346603393554688
+
+--- nvidia-smi ---
+nvidia-smi unavailable: [Errno 2] No such file or directory: 'nvidia-smi'

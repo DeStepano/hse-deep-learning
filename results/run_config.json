@@ -1,0 +1,52 @@
+{
+  "environment": "python: 3.13.18\nplatform: Linux-6.18.55+-x86_64-with-glibc2.39\ntorch: 2.11.0+cpu\ncuda: None\ncuda_available: False\ncpu: Intel(R) Xeon(R) CPU @ 2.20GHz\ncpu_count: 4\nram_gb: 31.346603393554688\n\n--- nvidia-smi ---\nnvidia-smi unavailable: [Errno 2] No such file or directory: 'nvidia-smi'\n",
+  "seeds": [
+    42
+  ],
+  "pilot_epochs": 60,
+  "epochs": 200,
+  "batch_size": 16,
+  "weight_decay": 0.0001,
+  "pilot_lrs": [
+    0.001,
+    0.01
+  ],
+  "best_lr": {
+    "MLP": 0.001,
+    "CNN1D": 0.001,
+    "CI-CNN": 0.01,
+    "EdgeMTSC-K5": 0.001,
+    "EdgeMTSC-K13": 0.001,
+    "EdgeMTSC-K47": 0.001,
+    "EdgeMTSC-noIMP": 0.001,
+    "EdgeMTSC-noMS": 0.001
+  },
+  "model_order": [
+    "MLP",
+    "CNN1D",
+    "CI-CNN",
+    "EdgeMTSC-K5",
+    "EdgeMTSC-K13",
+    "EdgeMTSC-K47",
+    "EdgeMTSC-noIMP",
+    "EdgeMTSC-noMS"
+  ],
+  "corpora": {
+    "AWR": {
+      "C": 9,
+      "L": 144,
+      "num_classes": 25
+    },
+    "Synthetic": {
+      "C": 8,
+      "L": 256,
+      "num_classes": 3
+    },
+    "SyntheticCorr": {
+      "C": 8,
+      "L": 128,
+      "num_classes": 3
+    }
+  },
+  "paper_reference_awr_acc": 0.986
+}

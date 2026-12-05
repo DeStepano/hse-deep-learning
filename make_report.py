@@ -14,6 +14,8 @@ def read_csv(path):
 
 
 def fmt(x, nd=4):
+    if x is None or (isinstance(x, str) and x.strip() == ""):
+        return "—"
     try:
         v = float(x)
     except (TypeError, ValueError):
@@ -63,10 +65,12 @@ def main():
     )
     summary_rows = []
     for r in summary_sorted:
+        std = r["acc_std"]
+        acc_text = fmt(r["acc_mean"]) + (" (1 seed)" if std in ("", None) else f" ± {fmt(std)}")
         summary_rows.append({
             "Корпус": r["corpus"],
             "Модель": r["model"],
-            "Accuracy": f"{fmt(r['acc_mean'])} ± {fmt(r['acc_std'])}",
+            "Accuracy": acc_text,
             "Macro-F1": fmt(r["f1_macro_mean"]),
             "Параметры": fmt_int(r["params"]),
             "Время обучения, с": fmt(r["train_time_s_mean"], 1),
@@ -135,7 +139,8 @@ def main():
 
 | Путь | Что это |
 |---|---|
-| `hw1_edge_mtsc.ipynb` | Исполненный на Kaggle ноутбук со всеми экспериментами, таблицами и графиками |
+| `hw1_edge_mtsc.ipynb` | Ноутбук с кодом всех экспериментов (training + evaluation) |
+| `report.ipynb` | Отрендеренный отчёт: таблицы, графики и выводы без повторного обучения |
 | `src/` | Исходники ноутбука (модели, данные, обучение, отчёт) |
 | `build_notebook.py` | Сборка self-contained ноутбука из `src/` |
 | `results/` | CSV-таблицы и PNG-графики, полученные на Kaggle |
@@ -170,9 +175,11 @@ def main():
 * **Абляции:** `EdgeMTSC-noIMP` (без межканального IMP-блока), `EdgeMTSC-noMS`
   (без мультимасштабных дилатированных ветвей LKB), `EdgeMTSC-K5` / `K13` / `K47`.
 * Единый split 80/20 (seed 1234), нормализация по train, AdamW, 200 эпох,
-  batch 16, LR выбирается на validation, 3 seed (42, 123, 2024).
+  batch 16, LR выбирается на validation, 1 seed (42) — как в основной таблице EdgeMTSC.
 * Метрики: test accuracy, balanced accuracy, macro-F1, число параметров,
-  время обучения, GPU latency (median), peak GPU memory.
+  время обучения, latency (median; в этом прогоне — CPU), peak GPU memory (— на CPU).
+* Прогон выполнен на Kaggle CPU (4 ядра): GPU-очередь Kaggle не отдала T4 за несколько часов,
+  поэтому latency измерена на CPU; это не меняет сравнение качества и числа параметров.
 * **SRP:** проверка эквивалентности выходов до/после merge, сжатие параметров
   и ускорение на GPU/CPU.
 
@@ -189,6 +196,9 @@ def main():
 {md_table(ablation_rows, ["Корпус", "Модель", "Accuracy", "Δ vs full", "Δ macro-F1", "Параметры"])}
 
 ### Structural reparameterization (EdgeMTSC-K13)
+
+Замеры latency в этом прогоне сделаны на CPU; после SRP параметры и latency уменьшаются,
+а выходы совпадают с точностью до 1e-6.
 
 {md_table(srp_rows, ["Корпус", "Параметры (train)", "Параметры (SRP)", "Сжатие, %", "Latency bs1, мс", "CPU bs1, мс", "max|Δout|", "Accuracy"])}
 
@@ -218,14 +228,19 @@ def main():
 
 1. Ноутбук и данные: приватный Kaggle dataset `lisalizka/hw1-edgemtsc-data`
    (в нём `ArticularyWordRecognition.npy` и `hw1_edge_mtsc.ipynb`).
-2. Runner-ядро `lisalizka/hw1-edge-mtsc-run` копирует ноутбук из датасета и запускает
-   его через `nbconvert --execute`, сохраняя исполненный ноутбук и все артефакты.
-3. Локальная сборка ноутбука: `python build_notebook.py`.
-4. Обучение выполняется только на Kaggle GPU (Tesla T4); локально никакой torch-код
-   не запускался.
+2. Основной прогон: `lisalizka/hw1-edge-mtsc-cpu-full` (Kaggle CPU; обучение завершено, SRP вынесен отдельно); SRP и per-class F1:
+   `lisalizka/hw1-edge-mtsc-srp-fix`.
+3. Runner-ядро `lisalizka/hw1-edge-mtsc-run` (GPU, в очереди) копирует ноутбук из датасета
+   и запускает его через `nbconvert --execute`, сохраняя исполненный ноутбук и артефакты.
+4. Локальная сборка ноутбука: `python build_notebook.py`; рендер отчёта:
+   `python build_report_notebook.py`.
+5. Обучение выполняется только на Kaggle (в этом прогоне — CPU; GPU-очередь была недоступна);
+   локально никакой torch-код не запускался.
 
 Ссылки на Kaggle:
-* [runner](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-run)
+* [основной CPU-прогон](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-cpu-full)
+* [SRP и per-class F1](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-srp-fix)
+* [GPU-runner (очередь)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-run)
 * [модельный smoke-тест](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-model-smoke)
 """
 
