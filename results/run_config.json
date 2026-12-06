@@ -63,5 +63,6 @@
   },
   "code_commit": "dd97d34",
   "notebook_sha256": "a6ec891bea7f994724d6b1e170abc7749fc5bbcfda645916e140810dfa84f854",
-  "kaggle_run": "https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu"
+  "kaggle_run": "https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu",
+  "submission_commit": "35e0715"
 }

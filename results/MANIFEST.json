@@ -40,5 +40,12 @@
       "match": true
     }
   ],
-  "results_commit": "7327662"
+  "results_commit": "7327662",
+  "experiment_code_commit": "dd97d34",
+  "submission_commit": "35e0715",
+  "notes": {
+    "fit_time": "train+validation",
+    "srp_max_diff": "full test in code; final run table used 64 examples",
+    "ci_cnn": "shared channel-wise encoder + mean pooling, no explicit trainable channel mixing"
+  }
 }
