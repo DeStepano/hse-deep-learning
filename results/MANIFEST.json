@@ -47,5 +47,8 @@
     "fit_time": "train+validation",
     "srp_max_diff": "full test in code; final run table used 64 examples",
     "ci_cnn": "shared channel-wise encoder + mean pooling, no explicit trainable channel mixing"
-  }
+  },
+  "latest_submission_commit": "76fc405",
+  "latest_source_commit": "76fc405",
+  "audit_fix_commit": "35e0715"
 }
