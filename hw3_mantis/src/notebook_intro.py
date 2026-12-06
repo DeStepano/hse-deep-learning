@@ -18,9 +18,9 @@ from scratch.
 ## Protocol
 
 * Model selection uses **stratified 5-fold cross-validation on the 275
-  training objects**.  The official 300-object test split is used for the
-  final descriptive comparison only; it is not used to choose the layer,
-  token aggregation or input length.
+  training objects**.  The official 300-object test split is used for
+  descriptive reporting (including the layer/token/scale rows); it is not
+  used to choose the layer, token aggregation or input length.
 * AWR is parsed from the raw `.ts` files.  The supervised baseline uses
   per-fold channel normalization; Mantis receives raw series resized by
   linear interpolation (the model has its own per-series scaling).
@@ -72,9 +72,8 @@ temporal patterns and channel interactions from 275 labelled objects.  It is
 not a tuned state-of-the-art model; it is a controlled reference for the
 question “do pretrained features help?”.
 
-All selection is CV-based.  The test split is evaluated once for the selected
-Mantis configuration and once for the baseline; the other rows are
-descriptive and are labelled accordingly.
+All selection is CV-based.  Test metrics for the layer, token and scale
+rows are descriptive only; they are not used to choose any configuration.
 """
 
 RUN_MD = """## Experiment

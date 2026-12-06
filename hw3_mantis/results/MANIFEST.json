@@ -36,7 +36,7 @@
     "discordant_baseline_right_mantis_wrong": 1
   },
   "sha256": {
-    "hw3_mantis.ipynb": "ca1563f82782befc22d7c9eb6bfc4702539be736d3d75d000e6b6ffb628dd8d1",
+    "hw3_mantis.ipynb": "c92f2f9f0b427f211b7b9ea5603a205ff265baf40ec37d72119d22ebdc75b668",
     "report.ipynb": "3debf758b8cd41dfb1dce31cdeee9ed2164ef39b4c3300e7d768fce797866f57",
     "data/ArticularyWordRecognition_TRAIN.ts": "40c54640f20aa094115a47ad1f4745f5adcc08a65085659a4a042aee1c32a6d5",
     "data/ArticularyWordRecognition_TEST.ts": "b4431c96e04310c55b8f50b6f93b0e20cfa019a2d25ab2a5c844e5e0b1375995",
