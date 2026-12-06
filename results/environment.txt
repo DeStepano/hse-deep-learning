@@ -5,7 +5,7 @@ cuda: None
 cuda_available: False
 cpu: Intel(R) Xeon(R) CPU @ 2.20GHz
 cpu_count: 4
-ram_gb: 31.346603393554688
+ram_gb: 31.346599578857422
 
 --- nvidia-smi ---
 nvidia-smi unavailable: [Errno 2] No such file or directory: 'nvidia-smi'

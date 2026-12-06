@@ -1,0 +1,4 @@
+corpus,seed,main_test_acc,checkpoint_test_acc,srp_test_acc_before,srp_test_acc_after,match,checkpoint
+AWR,42,0.9866666666666667,0.9866666666666667,0.9866666666666667,0.9866666666666667,True,/kaggle/working/checkpoints/AWR_EdgeMTSC-K13_seed42.pt
+Synthetic,42,0.965625,0.965625,0.965625,0.965625,True,/kaggle/working/checkpoints/Synthetic_EdgeMTSC-K13_seed42.pt
+SyntheticCorr,42,0.9966666666666667,0.9966666666666667,0.9966666666666667,0.9966666666666667,True,/kaggle/working/checkpoints/SyntheticCorr_EdgeMTSC-K13_seed42.pt

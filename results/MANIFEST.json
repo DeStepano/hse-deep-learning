@@ -1,0 +1,43 @@
+{
+  "project": "HW1 EdgeMTSC",
+  "code_commit": "dd97d34",
+  "code_notebook": "hw1_edge_mtsc.ipynb",
+  "code_notebook_sha256": "a6ec891bea7f994724d6b1e170abc7749fc5bbcfda645916e140810dfa84f854",
+  "kaggle_run": "https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu",
+  "kaggle_dataset": "https://www.kaggle.com/datasets/lisalizka/hw1-edgemtsc-data",
+  "split_seed": 1234,
+  "train_seed": 42,
+  "epochs": 200,
+  "batch_size": 16,
+  "compute": "Kaggle CPU (4 cores, 32 GB), torch 2.11.0+cpu",
+  "data": {
+    "ArticularyWordRecognition_TRAIN.ts": "40c54640f20aa094115a47ad1f4745f5adcc08a65085659a4a042aee1c32a6d5",
+    "ArticularyWordRecognition_TEST.ts": "b4431c96e04310c55b8f50b6f93b0e20cfa019a2d25ab2a5c844e5e0b1375995"
+  },
+  "checkpoints": {
+    "AWR_EdgeMTSC-K13_seed42.pt": "10064b46728795ccf5e3765a8bfc44a85714188ebb8640482a01daa0923620e6",
+    "SyntheticCorr_EdgeMTSC-K13_seed42.pt": "afc28d2a025783e74d27b5b83500293247418d0a720b077e26c17d3f161d9b61",
+    "Synthetic_EdgeMTSC-K13_seed42.pt": "b15a938e316368b2a593ec4023918b439072324b73c3e70754d187474bc1172a"
+  },
+  "srp_all_match": true,
+  "srp_checks": [
+    {
+      "corpus": "AWR",
+      "main_test_acc": 0.9866666666666667,
+      "srp_test_acc_before": 0.9866666666666667,
+      "match": true
+    },
+    {
+      "corpus": "Synthetic",
+      "main_test_acc": 0.965625,
+      "srp_test_acc_before": 0.965625,
+      "match": true
+    },
+    {
+      "corpus": "SyntheticCorr",
+      "main_test_acc": 0.9966666666666667,
+      "srp_test_acc_before": 0.9966666666666667,
+      "match": true
+    }
+  ]
+}

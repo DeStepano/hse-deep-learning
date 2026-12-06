@@ -159,6 +159,9 @@ def main():
 | `src/` | Исходники ноутбука (модели, данные, обучение, отчёт) |
 | `build_notebook.py` | Сборка self-contained ноутбука из `src/` |
 | `results/` | CSV-таблицы и PNG-графики, полученные на Kaggle |
+| `results/checkpoints/` | веса EdgeMTSC-K13, на которых проверялся SRP |
+| `results/MANIFEST.json` | commit кода, seed, SHA256 notebook/checkpoint'ов, ссылка на запуск |
+| `results/srp_checks.csv` | доказательство `accuracy(main) == accuracy(SRP before merge)` |
 | `data/` | сырые `ArticularyWordRecognition_TRAIN.ts` / `_TEST.ts` и заметка о лицензии |
 | `kaggle/` | Runner-ядро и metadata для воспроизведения запуска на Kaggle |
 
@@ -226,6 +229,10 @@ def main():
 а выходы совпадают с точностью до 1e-6.
 
 {md_table(srp_rows, ["Корпус", "Параметры (train)", "Параметры (SRP)", "Сжатие, %", "Latency bs1, мс", "CPU bs1, мс", "max|Δout|", "Accuracy"])}
+
+`results/srp_checks.csv` показывает, что accuracy основной модели, accuracy checkpoint'а
+и accuracy до/после SRP совпадают (все `match=True`). `results/MANIFEST.json` фиксирует
+commit кода, seed, SHA256 notebook'а и checkpoint'ов и ссылку на Kaggle-запуск.
 
 ## Графики
 

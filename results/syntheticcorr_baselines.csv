@@ -1,0 +1,4 @@
+corpus,model,acc,n_features,n_params
+SyntheticCorr,UnivariateStatsLR,0.39,88.0,
+SyntheticCorr,ChannelCorrLR,1.0,28.0,
+SyntheticCorr,CI-CNN-wide,0.45,,129923.0

@@ -34,6 +34,8 @@ def main():
 """),
         md("## Вычислительная конфигурация\n"),
         code("print(open('results/environment.txt').read())"),
+        md("## Манифест воспроизводимости\n"),
+        code("print(open('results/MANIFEST.json').read())"),
         md("## Сводная таблица\n"),
         code("""import pandas as pd
 pd.set_option('display.max_rows', 100)

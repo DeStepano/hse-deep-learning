@@ -1,5 +1,14 @@
 {
-  "environment": "python: 3.13.18\nplatform: Linux-6.18.55+-x86_64-with-glibc2.39\ntorch: 2.11.0+cpu\ncuda: None\ncuda_available: False\ncpu: Intel(R) Xeon(R) CPU @ 2.20GHz\ncpu_count: 4\nram_gb: 31.346603393554688\n\n--- nvidia-smi ---\nnvidia-smi unavailable: [Errno 2] No such file or directory: 'nvidia-smi'\n",
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "torch": "2.11.0+cpu",
+    "cuda": null,
+    "cuda_available": false,
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu_count": 4,
+    "ram_gb": 31.346599578857422
+  },
   "seeds": [
     42
   ],
@@ -16,7 +25,7 @@
     "CNN1D": 0.001,
     "CI-CNN": 0.01,
     "EdgeMTSC-K5": 0.001,
-    "EdgeMTSC-K13": 0.001,
+    "EdgeMTSC-K13": 0.01,
     "EdgeMTSC-K47": 0.001,
     "EdgeMTSC-noIMP": 0.001,
     "EdgeMTSC-noMS": 0.001
@@ -31,22 +40,28 @@
     "EdgeMTSC-noIMP",
     "EdgeMTSC-noMS"
   ],
+  "paper_reference_awr_acc": 0.983,
   "corpora": {
     "AWR": {
       "C": 9,
       "L": 144,
-      "num_classes": 25
+      "num_classes": 25,
+      "file": "/kaggle/input/datasets/lisalizka/hw1-edgemtsc-data/ArticularyWordRecognition_TRAIN.ts"
     },
     "Synthetic": {
       "C": 8,
       "L": 256,
-      "num_classes": 3
+      "num_classes": 3,
+      "file": "generated in notebook"
     },
     "SyntheticCorr": {
       "C": 8,
       "L": 128,
-      "num_classes": 3
+      "num_classes": 3,
+      "file": "generated in notebook"
     }
   },
-  "paper_reference_awr_acc": 0.986
+  "code_commit": "dd97d34",
+  "notebook_sha256": "a6ec891bea7f994724d6b1e170abc7749fc5bbcfda645916e140810dfa84f854",
+  "kaggle_run": "https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu"
 }
