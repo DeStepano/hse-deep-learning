@@ -1,0 +1,97 @@
+[{"stream_name":"stderr","time":7.536675446,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":7.536799589,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":8.613477206,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.61351658,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.613520935,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.613523971,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.350282638,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.350320093,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.350324098,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.350327147,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":21.451124536000002,"data":"torch 2.11.0+cpu cuda False\n"}
+,{"stream_name":"stdout","time":22.380904774,"data":"AWR: (275, 9, 144) (300, 9, 144) classes: 25 device: cpu\n"}
+,{"stream_name":"stderr","time":22.513098357,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":22.513129172,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":22.513135423,"data":"\n"}
+,{"stream_name":"stderr","time":22.513139564,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":22.513144457,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":38.01991846,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":38.019957285,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":38.019963575,"data":"\n"}
+,{"stream_name":"stderr","time":38.019968255,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":38.019973654,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":46.435184536,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":46.43526289,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":46.435270361,"data":"\n"}
+,{"stream_name":"stderr","time":46.435284106,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":46.435310615,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":54.536690761,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":54.536719756,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":54.536724861,"data":"\n"}
+,{"stream_name":"stderr","time":54.536728891,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":54.536733495,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":62.276439662,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":62.27648693,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":62.276492237,"data":"\n"}
+,{"stream_name":"stderr","time":62.276496227,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":62.27650039,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":73.155263429,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":73.155300394,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":73.155304847,"data":"\n"}
+,{"stream_name":"stderr","time":73.155308357,"data":"/tmp/ipykernel_16/4140688195.py:33: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True\n"}
+,{"stream_name":"stderr","time":73.155312049,"data":"  self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)\n"}
+,{"stream_name":"stderr","time":76.340866831,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":76.340901373,"data":"\n"}
+,{"stream_name":"stderr","time":76.340906488,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":232.175344213,"data":"layer 0 CV 0.9927 test 0.9867\n"}
+,{"stream_name":"stdout","time":236.072562826,"data":"layer 1 CV 0.9891 test 0.9933\n"}
+,{"stream_name":"stdout","time":239.41844997,"data":"layer 2 CV 0.9964 test 0.9933\n"}
+,{"stream_name":"stdout","time":242.479665319,"data":"layer 3 CV 0.9891 test 0.9933\n"}
+,{"stream_name":"stdout","time":245.51808376,"data":"layer 4 CV 0.9927 test 0.9933\n"}
+,{"stream_name":"stdout","time":249.825230198,"data":"layer 5 CV 0.9964 test 0.9933\n"}
+,{"stream_name":"stdout","time":249.825322844,"data":"selected layer by CV: 2\n"}
+,{"stream_name":"stdout","time":293.085960083,"data":"token cls_token CV 0.9964 test 0.9933\n"}
+,{"stream_name":"stdout","time":295.937081111,"data":"token mean_token CV 0.9927 test 0.9933\n"}
+,{"stream_name":"stdout","time":300.357174874,"data":"token combined CV 0.9964 test 0.9933\n"}
+,{"stream_name":"stdout","time":300.357224578,"data":"selected token by CV: cls_token\n"}
+,{"stream_name":"stdout","time":316.625488526,"data":"scale 512 CV 0.9964 test 0.9933\n"}
+,{"stream_name":"stdout","time":321.095391646,"data":"scale 256 CV 0.9964 test 0.9933\n"}
+,{"stream_name":"stdout","time":327.151693617,"data":"scale concat(512,256) CV 1.0 test 0.9933\n"}
+,{"stream_name":"stdout","time":327.151761145,"data":"selected scale by CV: concat(512,256)\n"}
+,{"stream_name":"stdout","time":333.502203205,"data":"                                                                     model  test_accuracy  test_balanced_accuracy  test_macro_f1  params  fit_time_s  search_time_s  inference_time_s  end_to_end_inference_s  total_params  cv_accuracy_mean  cv_accuracy_std  final_epochs  encoder_params  best_layer best_token      best_scale\n"}
+,{"stream_name":"stdout","time":333.502247558,"data":"                                                PatchTransformer (scratch)       0.960000                0.960000       0.959471  288409    1.787128      46.495303          0.038574                0.038574        288409          0.985455         0.019917           9.0             NaN         NaN        NaN             NaN\n"}
+,{"stream_name":"stdout","time":333.502255222,"data":"MantisV2 frozen + linear probe (layer 2, cls_token, scale concat(512,256))       0.993333                0.993333       0.993322  115225   35.019244     245.156410          0.095780               17.720202       4303897          1.000000         0.000000           NaN       4188672.0         2.0  cls_token concat(512,256)\n"}
+,{"stream_name":"stdout","time":335.058105796,"data":"figures saved\n"}
+,{"stream_name":"stdout","time":335.088811202,"data":"                                                                     model  test_accuracy  test_balanced_accuracy  test_macro_f1  params  fit_time_s  search_time_s  inference_time_s  end_to_end_inference_s  total_params  cv_accuracy_mean  cv_accuracy_std  final_epochs  encoder_params  best_layer best_token      best_scale\n"}
+,{"stream_name":"stdout","time":335.088857021,"data":"                                                PatchTransformer (scratch)       0.960000                0.960000       0.959471  288409    1.787128      46.495303          0.038574                0.038574        288409          0.985455         0.019917           9.0             NaN         NaN        NaN             NaN\n"}
+,{"stream_name":"stdout","time":335.088864822,"data":"MantisV2 frozen + linear probe (layer 2, cls_token, scale concat(512,256))       0.993333                0.993333       0.993322  115225   35.019244     245.156410          0.095780               17.720202       4303897          1.000000         0.000000           NaN       4188672.0         2.0  cls_token concat(512,256)\n"}
+,{"stream_name":"stdout","time":335.08887111,"data":"\n"}
+,{"stream_name":"stdout","time":335.088875984,"data":"Layer sweep:\n"}
+,{"stream_name":"stdout","time":335.088880883,"data":" layer  cv_accuracy_mean  cv_accuracy_std  test_accuracy\n"}
+,{"stream_name":"stdout","time":335.088886034,"data":"     0          0.992727         0.009959       0.986667\n"}
+,{"stream_name":"stdout","time":335.088890918,"data":"     1          0.989091         0.009959       0.993333\n"}
+,{"stream_name":"stdout","time":335.088895961,"data":"     2          0.996364         0.008131       0.993333\n"}
+,{"stream_name":"stdout","time":335.088902775,"data":"     3          0.989091         0.016262       0.993333\n"}
+,{"stream_name":"stdout","time":335.088907754,"data":"     4          0.992727         0.016262       0.993333\n"}
+,{"stream_name":"stdout","time":335.088932813,"data":"     5          0.996364         0.008131       0.993333\n"}
+,{"stream_name":"stdout","time":335.088959376,"data":"\n"}
+,{"stream_name":"stdout","time":335.088964013,"data":"Token ablation:\n"}
+,{"stream_name":"stdout","time":335.088967851,"data":"     token  cv_accuracy_mean  test_accuracy\n"}
+,{"stream_name":"stdout","time":335.088971725,"data":" cls_token          0.996364       0.993333\n"}
+,{"stream_name":"stdout","time":335.088975564,"data":"mean_token          0.992727       0.993333\n"}
+,{"stream_name":"stdout","time":335.088979489,"data":"  combined          0.996364       0.993333\n"}
+,{"stream_name":"stdout","time":335.088983431,"data":"\n"}
+,{"stream_name":"stdout","time":335.088987129,"data":"Scale ablation:\n"}
+,{"stream_name":"stdout","time":335.088991386,"data":"          scale  cv_accuracy_mean  test_accuracy\n"}
+,{"stream_name":"stdout","time":335.088995695,"data":"            512          0.996364       0.993333\n"}
+,{"stream_name":"stdout","time":335.088999611,"data":"            256          0.996364       0.993333\n"}
+,{"stream_name":"stdout","time":335.089003517,"data":"concat(512,256)          1.000000       0.993333\n"}
+,{"stream_name":"stderr","time":339.944706674,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":339.94474209,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":340.124997096,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":340.125044376,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":341.09177309,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":341.196220362,"data":"[NbConvertApp] Writing 98282 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":344.434996232,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":345.282242978,"data":"[NbConvertApp] Writing 510916 bytes to __results__.html\n"}
+]

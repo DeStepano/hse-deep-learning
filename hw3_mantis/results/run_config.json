@@ -1,0 +1,46 @@
+{
+  "seed": 42,
+  "folds": 5,
+  "fold_seed": 2026,
+  "device": "cpu",
+  "torch": "2.11.0+cpu",
+  "python": "3.13.18",
+  "n_train": 275,
+  "n_test": 300,
+  "n_channels": 9,
+  "seq_len": 144,
+  "n_classes": 25,
+  "baseline": {
+    "patch_len": 16,
+    "d_model": 128,
+    "layers": 2,
+    "epochs_cv_max": 300,
+    "patience": 40,
+    "final_epochs": 9
+  },
+  "mantis": {
+    "checkpoint": "paris-noah/MantisV2",
+    "seq_len": 512,
+    "layers": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "token_modes": [
+      "cls_token",
+      "mean_token",
+      "combined"
+    ],
+    "classifier": "StandardScaler + LogisticRegression(C=1.0)",
+    "encoder_params": 4188672
+  },
+  "selection": {
+    "best_layer": 2,
+    "best_token": "cls_token",
+    "best_scale": "concat(512,256)",
+    "rule": "max CV mean accuracy; test not used"
+  }
+}

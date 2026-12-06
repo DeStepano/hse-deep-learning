@@ -1,0 +1,5 @@
+python=3.13.18
+torch=2.11.0+cpu
+cuda_available=False
+device=cpu
+platform=Linux-6.18.55+-x86_64-with-glibc2.39
