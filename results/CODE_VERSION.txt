@@ -1,4 +1,4 @@
 code commit: dd97d34
+results commit: 7327662
 notebook sha256: a6ec891bea7f994724d6b1e170abc7749fc5bbcfda645916e140810dfa84f854
-results commit: see `git log -- results`
 kaggle run: https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu
