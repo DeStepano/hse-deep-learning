@@ -119,12 +119,42 @@ print("\nВсе финальные запуски завершены.")
 # межканального смешивания, а не в числе параметров.
 
 # %%
+# Для CI-CNN-wide используется тот же pilot-протокол, что и для остальных моделей:
+# LR выбирается по validation SyntheticCorr, test в выборе не участвует.
+wide_pilot_records = []
+for lr in PILOT_LRS:
+    set_seed(42)
+    wide_probe = ChannelIndependentCNN(corr["C"], corr["L"], corr["num_classes"],
+                                       hidden=160).to(device)
+    wide_probe_loaders = make_loaders(corr, seed=42)
+    probe_res = train_model(
+        "CI-CNN-wide", wide_probe, wide_probe_loaders, device, lr=lr,
+        epochs=PILOT_EPOCHS, seed=42, corpus="SyntheticCorr", pred_dir=None,
+        tag="wide-pilot", save_preds=False, store_state=False, eval_test=False,
+        verbose=False,
+    )
+    wide_pilot_records.append({
+        "model": "CI-CNN-wide", "lr": lr,
+        "val_acc": probe_res["val_acc"],
+        "n_params": probe_res["n_params"],
+    })
+    print(f"[wide-pilot] lr={lr:g} | val_acc={probe_res['val_acc']:.4f}",
+          flush=True)
+    del wide_probe
+    gc.collect()
+    torch.cuda.empty_cache()
+wide_pilot_df = pd.DataFrame(wide_pilot_records)
+wide_pilot_df.to_csv(OUT_DIR / "ci_cnn_wide_pilot.csv", index=False)
+wide_lr = float(wide_pilot_df.sort_values(
+    ["val_acc", "lr"], ascending=[False, True]).iloc[0]["lr"])
+print("CI-CNN-wide LR:", wide_lr)
+
 set_seed(42)
 wide = ChannelIndependentCNN(corr["C"], corr["L"], corr["num_classes"],
                              hidden=160).to(device)
 wide_loaders = make_loaders(corr, seed=42)
 wide_res = train_model(
-    "CI-CNN-wide", wide, wide_loaders, device, lr=1e-3, epochs=EPOCHS,
+    "CI-CNN-wide", wide, wide_loaders, device, lr=wide_lr, epochs=EPOCHS,
     seed=42, corpus="SyntheticCorr", pred_dir=PRED_DIR,
     tag="final", save_preds=True, store_state=False, eval_test=True,
     verbose=False,

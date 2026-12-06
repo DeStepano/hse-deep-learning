@@ -226,12 +226,18 @@ time series classification archive, 2018*. arXiv:1811.00075.
 
 {md_table(diag_rows, ["Модель", "Accuracy", "Что использует"]) if diag_rows else "_нет данных_"}
 
-`UnivariateStatsLR` видит только одномерные статистики каналов; `ChannelCorrLR` — только
-попарные корреляции; `CI-CNN`/`CI-CNN-wide` — shared channel-wise CNN с mean pooling,
-без явных обучаемых межканальных преобразований. `UnivariateStatsLR = 0.39` выше
-случайного 0.333, но намного ниже `ChannelCorrLR = 1.0`; основной сигнал о классе
+`UnivariateStatsLR` — логистическая регрессия на **конкатенированных** одномерных
+статистиках каналов (88 признаков; это не восемь независимых моделей). `ChannelCorrLR`
+видит только попарные корреляции; `CI-CNN`/`CI-CNN-wide` — shared channel-wise CNN
+с mean pooling, без явных обучаемых межканальных преобразований. `UnivariateStatsLR = 0.39`
+выше случайного 0.333, но намного ниже `ChannelCorrLR = 1.0`; основной сигнал о классе
 сосредоточен в межканальных корреляциях. Mean pooling не доказывает невозможность
 использовать совместную структуру — это ограничение интерпретации.
+
+`CI-CNN-wide` в архивном прогоне обучен с `lr=1e-3` без отдельного pilot; его 0.45 —
+вспомогательная диагностика и **не используется как решающий контроль capacity**.
+В текущем коде добавлен pilot-подбор LR по validation SyntheticCorr; для окончательного
+числа нужен новый прогон.
 
 ### Structural reparameterization (EdgeMTSC-K13)
 
