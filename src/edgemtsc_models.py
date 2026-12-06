@@ -1,9 +1,9 @@
 """EdgeMTSC and baseline models for HW1.
 
 The EdgeMTSC implementation is adapted from the official repository
-(https://github.com/.../EdgeMTSC, model.py) with two extra flags:
-``use_imp`` and ``use_multiscale`` for ablations. The math of the blocks
-is unchanged.
+https://github.com/HokyeeJau/EdgeMTSC (file ``model.py``). The math of the
+blocks is unchanged; two flags ``use_imp`` and ``use_multiscale`` are added
+for the ablations. Please cite the original paper (AAAI'26) if you use it.
 """
 
 import numpy as np

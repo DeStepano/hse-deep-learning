@@ -29,9 +29,8 @@ def main():
 Полный код экспериментов и обучения — в `hw1_edge_mtsc.ipynb` / `src/`.
 
 Ссылки на Kaggle:
-* [CPU-прогон (1 seed)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-cpu-full2)
-* [SRP / per-class F1](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-srp-fix)
-* [GPU-runner (в очереди)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-run)
+* [Финальный публичный CPU-прогон (1 seed)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu)
+* [Smoke-проверка финальной версии](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-smoke)
 """),
         md("## Вычислительная конфигурация\n"),
         code("print(open('results/environment.txt').read())"),
@@ -45,6 +44,10 @@ summary[['corpus','model','acc_mean','acc_std','f1_macro_mean',
         code("pd.read_csv('results/ablation_deltas.csv')"),
         md("## Structural reparameterization\n"),
         code("pd.read_csv('results/srp_summary.csv')"),
+        md("## SRP consistency check: accuracy(main) == accuracy(SRP before merge)\n"),
+        code("pd.read_csv('results/srp_checks.csv')"),
+        md("## SyntheticCorr: diagnostics (univariate stats vs channel correlations vs CI-CNN)\n"),
+        code("pd.read_csv('results/syntheticcorr_baselines.csv')"),
         md("## Графики\n"),
     ]
     for p in figures:

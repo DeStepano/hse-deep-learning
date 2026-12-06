@@ -3,9 +3,9 @@
  "id": "lisalizka/hw1-edgemtsc-data",
  "licenses": [
   {
-   "name": "CC0-1.0"
+   "name": "other"
   }
  ],
  "subtitle": "AWR npy and self-contained notebook for HW1 EdgeMTSC",
- "description": "ArticularyWordRecognition preprocessed npy from the EdgeMTSC repository and the self-contained HW1 notebook."
+ "description": "ArticularyWordRecognition raw .ts files and the HW1 notebook. Data is used for coursework; see data/LICENSE.md in the repository, not CC0."
 }

@@ -42,12 +42,18 @@ def effect(gain, noise, threshold=0.005):
 def main():
     summary = pd.read_csv(RES / "results_summary.csv")
     srp = pd.read_csv(RES / "srp_summary.csv")
+    diag_path = RES / "syntheticcorr_baselines.csv"
+    diag = pd.read_csv(diag_path) if diag_path.exists() else pd.DataFrame()
+
+    def diag_acc(name):
+        row = diag[diag.model == name] if len(diag) else pd.DataFrame()
+        return float(row.acc.iloc[0]) if len(row) else float("nan")
 
     def sval(corpus, col):
         row = srp[srp.corpus == corpus]
         return float(row[col].iloc[0]) if len(row) else float("nan")
 
-    paper_ref = 0.986
+    paper_ref = 0.983
     awr_full = get(summary, "AWR", "EdgeMTSC-K13", "acc_mean")
     syn_full = get(summary, "Synthetic", "EdgeMTSC-K13", "acc_mean")
     corr_full = get(summary, "SyntheticCorr", "EdgeMTSC-K13", "acc_mean")
@@ -59,6 +65,7 @@ def main():
     corr_cnn = get(summary, "SyntheticCorr", "CNN1D", "acc_mean")
     corr_ci = get(summary, "SyntheticCorr", "CI-CNN", "acc_mean")
     awr_base = max(awr_mlp, awr_cnn)
+    awr_gain = awr_full - awr_base
     syn_base = max(syn_mlp, syn_cnn)
     corr_base = max(corr_mlp, corr_cnn, corr_ci)
 
@@ -88,7 +95,8 @@ def main():
     lines.append("## 11. Выводы\n")
     lines.append("### 11.1. Главные числа\n")
     lines.append(f"* **AWR:** EdgeMTSC-K13 = **{awr_full:.4f}**, лучший бейзлайн = {awr_base:.4f} "
-                 f"(MLP {awr_mlp:.4f}, CNN1D {awr_cnn:.4f}). В статье для AWR указано {paper_ref:.3f}.\n")
+                 f"(MLP {awr_mlp:.4f}, CNN1D {awr_cnn:.4f}). В статье для AWR указано {paper_ref:.3f}; "
+                 "наш split/seed отличается, поэтому это ориентир, а не идентичный протокол.\n")
     lines.append(f"* **Synthetic (multi-scale):** EdgeMTSC-K13 = **{syn_full:.4f}**, лучший бейзлайн = {syn_base:.4f} "
                  f"(MLP {syn_mlp:.4f}, CNN1D {syn_cnn:.4f}).\n")
     lines.append(f"* **SyntheticCorr (inter-channel):** EdgeMTSC-K13 = **{corr_full:.4f}**, лучший бейзлайн = {corr_base:.4f} "
@@ -113,16 +121,17 @@ def main():
 
     lines.append("\n### 11.2. Помогли ли межканальные связи?\n")
     lines.append(f"* **AWR:** Δ(полный − без IMP) = **{imp_awr:+.4f}** "
-                 f"(std полного {std_text(summary, 'AWR', 'EdgeMTSC-K13')}, "
-                 f"std абляции {std_text(summary, 'AWR', 'EdgeMTSC-noIMP')}) → "
-                 f"{effect(imp_awr, max(std_or_zero(summary, 'AWR', 'EdgeMTSC-K13'), std_or_zero(summary, 'AWR', 'EdgeMTSC-noIMP')))}.\n")
+                 "(1 seed; разброс не оценивается).\n")
     lines.append(f"* **Synthetic (multi-scale):** Δ(полный − без IMP) = **{imp_syn:+.4f}** "
-                 f"(std полного {std_text(summary, 'Synthetic', 'EdgeMTSC-K13')}, "
-                 f"std абляции {std_text(summary, 'Synthetic', 'EdgeMTSC-noIMP')}) → "
-                 f"{effect(imp_syn, max(std_or_zero(summary, 'Synthetic', 'EdgeMTSC-K13'), std_or_zero(summary, 'Synthetic', 'EdgeMTSC-noIMP')))}.\n")
+                 "(1 seed; разброс не оценивается).\n")
     lines.append(f"* **SyntheticCorr (inter-channel):** CI-CNN (полностью независимые каналы) = "
                  f"**{corr_ci:.4f}** при случайном уровне 0.3333; EdgeMTSC-K13 = **{corr_full:.4f}** "
                  f"(Δ = **{corr_full - corr_ci:+.4f}**). Δ(полный − без IMP) = {imp_corr:+.4f}.\n")
+    lines.append(f"* **Диагностика SyntheticCorr:** UnivariateStatsLR = {diag_acc('UnivariateStatsLR'):.4f} "
+                 f"(около случайного уровня), ChannelCorrLR = {diag_acc('ChannelCorrLR'):.4f}, "
+                 f"CI-CNN-wide = {diag_acc('CI-CNN-wide'):.4f}. То есть класс читается по межканальным "
+                 "корреляциям, а не по одномерным статистикам каналов; широкая CI-CNN с сопоставимым числом "
+                 "параметров задачу не решает.\n")
     if corr_full - corr_ci > 0.1:
         lines.append("На SyntheticCorr маргинальные распределения каналов одинаковы, поэтому CI-CNN не может "
                      "использовать корреляции и остаётся около случайного уровня. EdgeMTSC, который смешивает каналы, "
@@ -157,15 +166,20 @@ def main():
     lines.append("\n### 11.5. Ограничения\n")
     lines.append("* Один реальный корпус (AWR) и два синтетических; выводы не претендуют на универсальность по всем 30 UEA-датасетам.\n")
     lines.append("* Основной прогон — 1 seed (42), как в основной таблице EdgeMTSC; это позволяет сравнивать с paper-числами, но не даёт error bars.\n")
-    lines.append("* AWR близок к насыщению (paper ≈ 0.986), поэтому различия в 0.5–1 п.п. могут быть в пределах шума; синтетические корпуса нужны именно для контролируемой проверки механизмов.\n")
+    lines.append("* AWR близок к насыщению (paper ≈ 0.983), поэтому различия в 0.5–1 п.п. малы и описательны; для статистических выводов нужны несколько seeds; синтетические корпуса нужны именно для контролируемой проверки механизмов.\n")
     lines.append("* Синтетические корпуса специально построены так, чтобы межканальные связи и мультимасштабность были полезны; это проверка «работает ли механизм, когда он нужен», а не оценка реального распределения задач.\n")
 
     lines.append("\n### 11.6. Итог по заданию\n")
+    if imp_awr > 0.005:
+        imp_awr_text = f"На AWR IMP-блок дал выигрыш (Δ = {imp_awr:+.4f})"
+    elif imp_awr < -0.005:
+        imp_awr_text = f"На AWR IMP-блок ухудшил результат (Δ = {imp_awr:+.4f})"
+    else:
+        imp_awr_text = "На AWR IMP-блок не дал выигрыша (Δ ≈ 0)"
     if corr_full - corr_ci > 0.1:
         lines.append("**Межканальные связи полезны.** На SyntheticCorr полностью channel-independent CI-CNN остаётся "
                      f"на уровне случайности ({corr_ci:.3f}), тогда как EdgeMTSC достигает {corr_full:.3f}. "
-                     f"На AWR IMP-блок не дал выигрыша (Δ = {imp_awr:+.4f}), но это объясняется насыщенностью короткого датасета "
-                     "и сильным MLP-бейзлайном.\n")
+                     f"{imp_awr_text}; на синтетике вклад IMP зависит от структуры данных.\n")
     elif imp_awr > 0 or imp_syn > 0:
         lines.append("Межканальные связи **дают положительный эффект на части корпусов**: абляции без IMP местами хуже, "
                      "но на SyntheticCorr решающую роль играет не только IMP, а все межканальные операции (включая 1×1 up_sample).\n")
@@ -182,15 +196,24 @@ def main():
         lines.append("**Разные временные масштабы не дали устойчивого выигрыша:** абляция noMS и варианты K5/K47 не лучше K13 "
                      "в пределах разброса. Для данной задачи одного масштаба (K13) достаточно.\n")
 
-    lines.append("**Практический вывод.** На AWR EdgeMTSC **не выиграла по accuracy** у MLP/CNN1D "
-                 f"({awr_full:.4f} против {awr_base:.4f}), но она в {mlp_params / full_params:.1f}× компактнее MLP; "
-                 "обучение при этом дороже, а SRP ускоряет инференс примерно в 2× без потери качества. "
+    if awr_gain > 0:
+        awr_text = (f"На AWR EdgeMTSC-K13 выиграла у лучшего бейзлайна ({awr_full:.4f} против "
+                    f"{awr_base:.4f}) и в {mlp_params / full_params:.1f}× компактнее MLP; обучение при этом "
+                    "дороже, а SRP ускоряет инференс примерно в 2× без потери качества.")
+    else:
+        awr_text = (f"На AWR EdgeMTSC-K13 не выиграла по accuracy у лучшего бейзлайна ({awr_full:.4f} "
+                    f"против {awr_base:.4f}), но в {mlp_params / full_params:.1f}× компактнее MLP; обучение "
+                    "дороже, а SRP ускоряет инференс примерно в 2× без потери качества.")
+    lines.append("**Практический вывод.** " + awr_text +
+                 f" По сравнению с CNN1D EdgeMTSC больше по параметрам (~{full_params / cnn_params:.1f}×) и медленнее, "
+                 "поэтому «лёгкость» здесь относительна MLP и SRP, а не безусловна. "
                  "На Synthetic multi-scale лучший результат у K47 "
                  f"({k47_syn:.4f} против {k5_syn:.4f} у K5 и {syn_full:.4f} у K13), что подтверждает пользу большого/мультимасштабного receptive field. "
-                 f"На SyntheticCorr channel-independent CI-CNN падает до {corr_ci:.4f}, а модели с межканальным смешиванием дают {corr_full:.4f}: "
-                 "межканальные связи критичны. Таким образом, идеи EdgeMTSC полезны на данных с выраженной межканальной корреляцией "
-                 "и мультимасштабной структурой; на коротком AWR с сильным MLP-бейзлайном архитектура не даёт accuracy-выигрыша, "
-                 "но остаётся компактной и хорошо сжимается SRP.\n")
+                 f"На SyntheticCorr channel-independent CI-CNN падает до {corr_ci:.4f}, а UnivariateStatsLR — до "
+                 f"{diag_acc('UnivariateStatsLR'):.4f}, тогда как ChannelCorrLR даёт {diag_acc('ChannelCorrLR'):.4f}: "
+                 "межканальные связи критичны, а одномерных статистик каналов недостаточно. "
+                 "Таким образом, идеи EdgeMTSC подтверждаются на AWR и на контролируемых синтетических корпусах, "
+                 "но выигрыш зависит от структуры данных; SRP стабильно сжимает модель и ускоряет инференс.\n")
 
     text = "\n".join(lines)
     (RES / "conclusion.md").write_text(text, encoding="utf-8")

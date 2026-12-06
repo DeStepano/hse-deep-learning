@@ -120,6 +120,21 @@ def main():
             "Accuracy": f"{fmt(r['test_acc_before'])} → {fmt(r['test_acc_after'])}",
         })
 
+    diag_rows = []
+    diag_path = RES / "syntheticcorr_baselines.csv"
+    if diag_path.exists():
+        for r in read_csv(diag_path):
+            note = ""
+            if r.get("n_features") not in ("", None):
+                note = f"{fmt_int(r['n_features'])} признаков"
+            if r.get("n_params") not in ("", None):
+                note = f"{fmt_int(r['n_params'])} параметров"
+            diag_rows.append({
+                "Модель": r["model"],
+                "Accuracy": fmt(r["acc"]),
+                "Что использует": note,
+            })
+
     conclusion = ""
     cpath = RES / "conclusion.md"
     if cpath.exists():
@@ -144,6 +159,7 @@ def main():
 | `src/` | Исходники ноутбука (модели, данные, обучение, отчёт) |
 | `build_notebook.py` | Сборка self-contained ноутбука из `src/` |
 | `results/` | CSV-таблицы и PNG-графики, полученные на Kaggle |
+| `data/` | сырые `ArticularyWordRecognition_TRAIN.ts` / `_TEST.ts` и заметка о лицензии |
 | `kaggle/` | Runner-ядро и metadata для воспроизведения запуска на Kaggle |
 
 ## Вычислительная конфигурация
@@ -195,6 +211,15 @@ def main():
 
 {md_table(ablation_rows, ["Корпус", "Модель", "Accuracy", "Δ vs full", "Δ macro-F1", "Параметры"])}
 
+### SyntheticCorr: диагностические baseline
+
+{md_table(diag_rows, ["Модель", "Accuracy", "Что использует"]) if diag_rows else "_нет данных_"}
+
+`UnivariateStatsLR` видит только одномерные статистики каналов; `ChannelCorrLR` — только
+попарные корреляции; `CI-CNN`/`CI-CNN-wide` — channel-independent CNN. Если первые два
+показывают ~0.33 и ~1.0 соответственно, класс действительно определяется межканальными
+зависимостями, а не маргиналами каналов.
+
 ### Structural reparameterization (EdgeMTSC-K13)
 
 Замеры latency в этом прогоне сделаны на CPU; после SRP параметры и latency уменьшаются,
@@ -226,22 +251,17 @@ def main():
 
 ## Воспроизведение на Kaggle
 
-1. Ноутбук и данные: приватный Kaggle dataset `lisalizka/hw1-edgemtsc-data`
-   (в нём `ArticularyWordRecognition.npy` и `hw1_edge_mtsc.ipynb`).
-2. Основной прогон: `lisalizka/hw1-edge-mtsc-cpu-full` (Kaggle CPU; обучение завершено, SRP вынесен отдельно); SRP и per-class F1:
-   `lisalizka/hw1-edge-mtsc-srp-fix`.
-3. Runner-ядро `lisalizka/hw1-edge-mtsc-run` (GPU, в очереди) копирует ноутбук из датасета
-   и запускает его через `nbconvert --execute`, сохраняя исполненный ноутбук и артефакты.
-4. Локальная сборка ноутбука: `python build_notebook.py`; рендер отчёта:
+1. Данные лежат в `data/` (сырые `.ts`); ноутбук ищет их в `/kaggle/input`, `data/` или cwd.
+2. Основной прогон: `lisalizka/hw1-edge-mtsc-final-cpu` (публичное Kaggle-ядро, CPU).
+   Оно обучает все модели, сохраняет checkpoint'ы EdgeMTSC-K13, выполняет SRP на этих же
+   checkpoint'ах с проверкой `accuracy(SRP) == accuracy(main)`.
+3. Локальная сборка ноутбука: `python build_notebook.py`; рендер отчёта:
    `python build_report_notebook.py`.
-5. Обучение выполняется только на Kaggle (в этом прогоне — CPU; GPU-очередь была недоступна);
+4. Обучение выполняется только на Kaggle (в этом прогоне — CPU; GPU-очередь была недоступна);
    локально никакой torch-код не запускался.
 
 Ссылки на Kaggle:
-* [основной CPU-прогон](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-cpu-full)
-* [SRP и per-class F1](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-srp-fix)
-* [GPU-runner (очередь)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-run)
-* [модельный smoke-тест](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-model-smoke)
+* [основной CPU-прогон (публичный)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu)
 """
 
     (ROOT / "README.md").write_text(readme, encoding="utf-8")

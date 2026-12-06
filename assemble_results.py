@@ -16,8 +16,10 @@ FIG = RES / "figures"
 MAIN_FILES = [
     "results_raw.csv", "results_summary.csv", "ablation_deltas.csv",
     "latency.csv", "histories.csv", "environment.txt", "run_config.json",
+    "pilot_lr.csv", "srp_raw.csv", "srp_summary.csv", "srp_checks.csv",
+    "syntheticcorr_baselines.csv", "syntheticcorr_marginals.csv",
 ]
-SRP_FILES = ["srp_raw.csv", "srp_summary.csv"]
+CHECKPOINT_GLOB = "checkpoints/*.pt"
 MAIN_FIGS = [f"fig0{i}_" for i in range(1, 8)]
 SRP_FIGS = ["fig08_srp.png", "fig09_per_class_f1.png"]
 
@@ -32,7 +34,7 @@ def find_file(root, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--main", required=True)
-    ap.add_argument("--srp", required=True)
+    ap.add_argument("--srp", default="-")
     args = ap.parse_args()
 
     RES.mkdir(exist_ok=True)
@@ -47,10 +49,14 @@ def main():
         shutil.copy2(src, RES / name)
         print(f"copied {name}")
 
-    for name in SRP_FILES:
-        src = find_file(args.srp, name)
-        shutil.copy2(src, RES / name)
-        print(f"copied {name}")
+    if args.srp and args.srp != "-":
+        for name in ["srp_raw.csv", "srp_summary.csv"]:
+            try:
+                src = find_file(args.srp, name)
+            except FileNotFoundError:
+                continue
+            shutil.copy2(src, RES / name)
+            print(f"copied {name} from srp run")
 
     for prefix in MAIN_FIGS:
         hits = list(Path(args.main).rglob(prefix + "*.png"))
@@ -59,10 +65,16 @@ def main():
             print(f"copied {h.name}")
 
     for name in SRP_FIGS:
-        hits = list(Path(args.srp).rglob(name))
+        hits = list(Path(args.main).rglob(name))
         if hits:
             shutil.copy2(hits[0], FIG / name)
             print(f"copied {name}")
+
+    ckpt_dir = RES / "checkpoints"
+    ckpt_dir.mkdir(exist_ok=True)
+    for h in Path(args.main).rglob("*.pt"):
+        shutil.copy2(h, ckpt_dir / h.name)
+        print(f"copied checkpoint {h.name}")
 
     print("done; now run make_conclusion.py and make_report.py")
 

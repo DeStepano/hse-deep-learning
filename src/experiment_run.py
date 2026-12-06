@@ -15,16 +15,17 @@ for name in TRAINED_MODELS:
         res = train_model(
             name, model, loaders, device, lr=lr, epochs=PILOT_EPOCHS,
             seed=42, corpus="AWR", pred_dir=None, tag="pilot",
-            save_preds=False, store_state=False, verbose=False,
+            save_preds=False, store_state=False, eval_test=False,
+            verbose=False,
         )
         pilot_records.append({
             "model": name, "lr": lr,
-            "val_acc": res["val_acc"], "test_acc": res["test_acc"],
+            "val_acc": res["val_acc"],
             "train_time_s": res["train_time_s"],
             "n_params": res["n_params"],
         })
         print(f"[pilot] {name:16s} lr={lr:g} | "
-              f"val_acc={res['val_acc']:.4f} | test_acc={res['test_acc']:.4f} | "
+              f"val_acc={res['val_acc']:.4f} | "
               f"{res['train_time_s']:.1f}s", flush=True)
         del model
         gc.collect()
@@ -53,7 +54,6 @@ print("Выбранные LR:", BEST_LR)
 results = []
 history_frames = []
 latency_records = []
-best_states = {}
 
 total_runs = len(CORPORA) * len(TRAINED_MODELS) * len(SEEDS)
 run_idx = 0
@@ -66,11 +66,15 @@ for corpus_name, d in CORPORA.items():
             set_seed(seed)
             model = build_model(name, d["C"], d["L"], d["num_classes"]).to(device)
             loaders = make_loaders(d, seed=seed)
+            checkpoint_path = None
+            if name == "EdgeMTSC-K13":
+                checkpoint_path = OUT_DIR / "checkpoints" / f"{corpus_name}_EdgeMTSC-K13_seed{seed}.pt"
             res = train_model(
                 name, model, loaders, device, lr=BEST_LR[name],
                 epochs=EPOCHS, seed=seed, corpus=corpus_name,
                 pred_dir=PRED_DIR, tag="final", save_preds=True,
-                store_state=(name == "EdgeMTSC-K13"), verbose=True,
+                store_state=(name == "EdgeMTSC-K13"),
+                checkpoint_path=checkpoint_path, verbose=True,
             )
 
             row = {k: v for k, v in res.items()
@@ -82,9 +86,6 @@ for corpus_name, d in CORPORA.items():
             hist["model"] = name
             hist["seed"] = seed
             history_frames.append(hist)
-            if name == "EdgeMTSC-K13":
-                best_states[(corpus_name, seed)] = res["best_state"]
-
             # latency замеряем для seed=42, чтобы не тратить время на все seed
             if seed == SEEDS[0]:
                 lat = benchmark_latency(
@@ -108,6 +109,41 @@ for corpus_name, d in CORPORA.items():
             torch.cuda.empty_cache()
 
 print("\nВсе финальные запуски завершены.")
+
+# %% [markdown]
+# ### 6.1. Диагностика SyntheticCorr: широкая channel-independent CNN
+#
+# Узкая CI-CNN имеет всего ~5K параметров, поэтому её провал можно списать на ёмкость.
+# Обучаем `CI-CNN-wide` (~130K параметров, сопоставимо с EdgeMTSC-K13) на том же
+# SyntheticCorr: если она всё равно не решает задачу, дело именно в отсутствии
+# межканального смешивания, а не в числе параметров.
+
+# %%
+set_seed(42)
+wide = ChannelIndependentCNN(corr["C"], corr["L"], corr["num_classes"],
+                             hidden=160).to(device)
+wide_loaders = make_loaders(corr, seed=42)
+wide_res = train_model(
+    "CI-CNN-wide", wide, wide_loaders, device, lr=1e-3, epochs=EPOCHS,
+    seed=42, corpus="SyntheticCorr", pred_dir=PRED_DIR,
+    tag="final", save_preds=True, store_state=False, eval_test=True,
+    verbose=False,
+)
+wide_row = pd.DataFrame([{
+    "corpus": "SyntheticCorr", "model": "CI-CNN-wide",
+    "acc": wide_res["test_acc"], "n_features": np.nan,
+    "n_params": wide_res["n_params"],
+}])
+base = pd.read_csv(OUT_DIR / "syntheticcorr_baselines.csv")
+base["n_params"] = np.nan
+base = pd.concat([base, wide_row], ignore_index=True)
+base.to_csv(OUT_DIR / "syntheticcorr_baselines.csv", index=False)
+display(base)
+print(f"[CI-CNN-wide] params={wide_res['n_params']:,} "
+      f"test_acc={wide_res['test_acc']:.4f}")
+del wide
+gc.collect()
+torch.cuda.empty_cache()
 
 # %% [markdown]
 # ## 7. Результаты: сводные таблицы

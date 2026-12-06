@@ -24,10 +24,10 @@ for ax, corpus_name in zip(axes, CORPORA):
         ax.text(i, min(r.acc_mean + r.acc_std + 0.02, 1.02),
                 f"{r.acc_mean:.3f}", ha="center", fontsize=8)
     if corpus_name == "AWR":
-        ax.axhline(0.986, ls="--", color="black", lw=1,
-                   label="paper EdgeMTSC = 0.986")
+        ax.axhline(0.983, ls="--", color="black", lw=1,
+                   label="paper EdgeMTSC = 0.983")
         ax.legend(loc="lower right", fontsize=8)
-fig.suptitle("Качество моделей: mean ± std по 3 seeds", fontsize=12)
+fig.suptitle(f"Качество моделей ({len(SEEDS)} seed)", fontsize=12)
 fig.tight_layout()
 fig.savefig(FIG_DIR / "fig02_accuracy.png", dpi=160, bbox_inches="tight")
 plt.close(fig)

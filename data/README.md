@@ -1,19 +1,16 @@
 # Данные
 
-Ноутбук ожидает файл `ArticularyWordRecognition.npy` в `/kaggle/input`
-(на Kaggle он приложен как приватный dataset `lisalizka/hw1-edgemtsc-data`).
+В архиве лежат **сырые** файлы UEA:
 
-Файл — это предобработанный `ArticularyWordRecognition` из репозитория EdgeMTSC:
-`All_train_data` (275, 9, 144), `All_train_label` (275,), `test_data` (300, 9, 144),
-`test_label` (300,). Он создаётся загрузчиком EdgeMTSC из `.ts`-файлов:
+* `ArticularyWordRecognition_TRAIN.ts`
+* `ArticularyWordRecognition_TEST.ts`
 
-```python
-from dataloaders import ucr_uea_multivariate_npy_loader
-ucr_uea_multivariate_npy_loader("ArticularyWordRecognition", valid_ratio=0.0)
-```
+Ноутбук читает их сам (`load_ts_file`), затем делает стратифицированный
+split 80/20 и **только после этого** считает статистики нормализации по train.
+Это устраняет утечку validation в нормализацию.
 
-Сырые данные в репозиторий не коммитятся (6 МБ); они лежат в
-`EdgeMTSC-master/data/ArticularyWordRecognition/` и на Kaggle.
+Раньше в репозитории EdgeMTSC использовался предобработанный `.npy`, где
+нормализация выполнялась до split. В этой работе он оставлен только как fallback,
+если `.ts` не найдены.
 
-Синтетические корпуса (`Synthetic`, `SyntheticCorr`) генерируются в ноутбуке
-функциями `make_synthetic_corpus` и `make_correlation_corpus`.
+Условия использования исходного датасета — см. `LICENSE.md`.

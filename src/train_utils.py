@@ -84,7 +84,8 @@ def evaluate(model, loader, device, criterion):
 
 def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
                 pred_dir=None, tag="final", save_preds=True,
-                store_state=False, verbose=False):
+                store_state=False, eval_test=True, checkpoint_path=None,
+                verbose=False):
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr,
                                   weight_decay=WEIGHT_DECAY)
@@ -132,9 +133,25 @@ def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
     model.load_state_dict(best_state)
     model.to(device)
     val = evaluate(model, loaders["val"], device, criterion)
-    test = evaluate(model, loaders["test"], device, criterion)
+    test = evaluate(model, loaders["test"], device, criterion) if eval_test else None
 
-    if save_preds and pred_dir is not None:
+    if checkpoint_path is not None and store_state:
+        checkpoint_path = str(checkpoint_path)
+        Path(checkpoint_path).parent.mkdir(parents=True, exist_ok=True)
+        torch.save({
+            "state_dict": best_state,
+            "corpus": corpus,
+            "model": name,
+            "seed": seed,
+            "lr": lr,
+            "epochs": epochs,
+            "best_epoch": best_epoch,
+            "n_params": n_params,
+            "val_acc": val["acc"],
+            "test_acc": (test["acc"] if test is not None else None),
+        }, checkpoint_path)
+
+    if save_preds and pred_dir is not None and test is not None:
         pred_dir = str(pred_dir)
         np.savez_compressed(
             f"{pred_dir}/{corpus}_{name}_{seed}.npz",
@@ -154,17 +171,17 @@ def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
         "best_epoch": best_epoch,
         "val_acc": val["acc"],
         "val_loss": val["loss"],
-        "test_acc": test["acc"],
-        "test_bacc": test["bacc"],
-        "test_f1_macro": test["f1_macro"],
-        "test_f1_micro": test["f1_micro"],
+        "test_acc": (test["acc"] if test is not None else None),
+        "test_bacc": (test["bacc"] if test is not None else None),
+        "test_f1_macro": (test["f1_macro"] if test is not None else None),
+        "test_f1_micro": (test["f1_micro"] if test is not None else None),
         "train_time_s": train_time,
         "epoch_time_ms": 1000.0 * train_time / epochs,
         "peak_gpu_mem_gb": peak_mem,
         "history": history,
         "best_state": best_state if store_state else None,
-        "test_probs": test["probs"],
-        "test_targets": test["targets"],
+        "test_probs": (test["probs"] if test is not None else None),
+        "test_targets": (test["targets"] if test is not None else None),
     }
     return result
 
@@ -212,9 +229,12 @@ def benchmark_latency_cpu(model, in_channels, seq_len,
                              n_warmup=n_warmup, n_reps=n_reps)
 
 
-def analyse_srp(name, state_dict, corpus, d, device, loaders, lr,
-                pred_dir=None, n_batches=64):
-    """Compare the training-time model with its reparameterized version."""
+def analyse_srp(name, checkpoint_path, corpus, d, device, loaders, lr,
+                pred_dir=None, n_batches=64, main_test_acc=None):
+    """Load the saved checkpoint, verify it matches the main run, then SRP."""
+    ckpt = torch.load(checkpoint_path, map_location="cpu")
+    state_dict = ckpt["state_dict"]
+    checkpoint_test_acc = ckpt.get("test_acc")
     model = build_model(name, d["C"], d["L"], d["num_classes"])
     model.load_state_dict(state_dict)
     model.to(device).eval()
@@ -252,6 +272,16 @@ def analyse_srp(name, state_dict, corpus, d, device, loaders, lr,
     test_after = evaluate(merged, loaders["test"], device, criterion)
     test_before = evaluate(model, loaders["test"], device, criterion)
 
+    if main_test_acc is None:
+        main_test_acc = checkpoint_test_acc
+    match = (main_test_acc is not None
+             and abs(test_before["acc"] - float(main_test_acc)) < 1e-9)
+    if not match:
+        raise AssertionError(
+            f"SRP checkpoint mismatch for {corpus}/{name}: "
+            f"main={main_test_acc}, checkpoint={checkpoint_test_acc}, "
+            f"srp_before={test_before['acc']}")
+
     return {
         "corpus": corpus,
         "model": name,
@@ -268,8 +298,15 @@ def analyse_srp(name, state_dict, corpus, d, device, loaders, lr,
         "cpu_bs64_before_ms": cpu_before[64],
         "cpu_bs64_after_ms": cpu_after[64],
         "max_abs_output_diff": max_diff,
+        "main_test_acc": float(main_test_acc),
+        "checkpoint_test_acc": (float(checkpoint_test_acc)
+                                if checkpoint_test_acc is not None else None),
+        "srp_test_acc_before": test_before["acc"],
+        "srp_test_acc_after": test_after["acc"],
         "test_acc_before": test_before["acc"],
         "test_acc_after": test_after["acc"],
+        "checkpoint": str(checkpoint_path),
+        "match": bool(match),
     }
 
 

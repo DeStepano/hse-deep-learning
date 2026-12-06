@@ -5,6 +5,7 @@ __pycache__/
 
 # Kaggle artifacts that are not sources
 kaggle/dataset/*.npy
+kaggle/dataset/*.ts
 kaggle/dataset/hw1_edge_mtsc.ipynb
 kaggle/*/smoke.ipynb
 kaggle/cpu_smoke/
