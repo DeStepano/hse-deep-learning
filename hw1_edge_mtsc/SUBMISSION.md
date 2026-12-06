@@ -29,20 +29,9 @@ git push origin main --tags
 
 ## Kaggle
 
-Проверка без авторизации (HTTP):
-
-| Ресурс | Статус |
-|---|---|
-| `hw1-edge-mtsc-final-cpu` | 200, публичный |
-| `hw1-edge-mtsc-final-smoke` | 200, публичный |
-| `hw1-edgemtsc-data` | 404 без авторизации (приватный/недоступен) |
-
-Основной публичный прогон: <https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu>.
-Smoke: <https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-smoke>.
-
-Dataset может оставаться приватным: сырые `.ts` лежат в `data/`, а `hw1_edge_mtsc.ipynb`
-читает их локально. Для повторного запуска kernel с приватным dataset нужен доступ
-к dataset; локальная/репозиторная воспроизводимость от него не зависит.
+Ссылки на Kaggle-аккаунт и запуски удалены из публичного отчёта. Сырые `.ts`
+лежат в `data/`, а `hw1_edge_mtsc.ipynb` читает их локально; репозиторий
+самодостаточен для проверки.
 
 ## CI-CNN-wide
 

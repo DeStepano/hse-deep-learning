@@ -146,6 +146,7 @@ def main():
 
     readme = f"""# ДЗ 1. EdgeMTSC на многомерных временных рядах
 
+**Автор:** Демьянов Степан Тимофеевич, НИУ ВШЭ, 3 курс, 2026.  
 **Курс:** HSE Deep Learning  
 **Задание:** изучить архитектуру EdgeMTSC и проверить её эффективность на собственных многомерных временных данных.
 
@@ -277,20 +278,14 @@ commit кода, seed, SHA256 notebook'а и checkpoint'ов и ссылку н�
 ## Воспроизведение на Kaggle
 
 1. Данные лежат в `data/` (сырые `.ts`); ноутбук ищет их в `/kaggle/input`, `data/` или cwd.
-2. Основной прогон: `lisalizka/hw1-edge-mtsc-final-cpu` (публичное Kaggle-ядро, CPU).
-   Оно обучает все модели, сохраняет checkpoint'ы EdgeMTSC-K13, выполняет SRP на этих же
-   checkpoint'ах с проверкой `accuracy(SRP) == accuracy(main)`. Smoke-проверка:
-   `lisalizka/hw1-edge-mtsc-final-smoke`. Metadata финальных ядер лежат в
-   `kaggle/final_cpu/` и `kaggle/final_smoke/`; старые metadata помечены как исторические.
-   Сырые данные лежат в `data/`; приватный Kaggle dataset не обязателен для проверки.
+2. Основной прогон выполнен на Kaggle CPU. Ссылки на Kaggle-аккаунт и ядра
+   удалены из публичного отчёта; код, данные и checkpoint'ы воспроизводимы
+   локально. Сырые данные лежат в `data/`.
 3. Локальная сборка ноутбука: `python build_notebook.py`; рендер отчёта:
    `python build_report_notebook.py --execute` (без `--execute` создаётся только исходник без outputs).
 4. Обучение выполняется только на Kaggle (в этом прогоне — CPU; GPU-очередь была недоступна);
    локально никакой torch-код не запускался.
 
-Ссылки на Kaggle:
-* [основной CPU-прогон (публичный)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu)
-* [smoke-проверка (публичная)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-smoke)
 """
 
     (ROOT / "README.md").write_text(readme, encoding="utf-8")

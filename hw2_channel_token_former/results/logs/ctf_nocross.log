@@ -1,0 +1,131 @@
+Using cpu or mps
+Args in experiment:
+[1mBasic Config[0m
+  Task Name:          long_term_forecast  Is Training:        1                   
+  Model ID:           ctf_nocross         Model:              ChannelTokenFormerNoCross
+
+[1mData Loader[0m
+  Data:               ETT1_forward_fill   Root Path:          /kaggle/working/ChannelTokenFormer/dataset
+  Data Path:          ETT1_forward_fill.csvFeatures:           M                   
+  Target:             OT                  Freq:               t                   
+  Checkpoints:        /kaggle/working/ChannelTokenFormer/checkpoints/ctf_nocross
+
+[1mForecasting Task[0m
+  Seq Len:            96                  Label Len:          48                  
+  Pred Len:           96                  Seasonal Patterns:  Monthly             
+  Inverse:            0                   
+
+[1mModel Parameters[0m
+  Top k:              5                   Num Kernels:        6                   
+  Enc In:             7                   Dec In:             7                   
+  C Out:              7                   d model:            128                 
+  n heads:            8                   e layers:           2                   
+  d layers:           1                   d FF:               256                 
+  Moving Avg:         25                  Factor:             3                   
+  Distil:             1                   Dropout:            0.1                 
+  Embed:              timeF               Activation:         gelu                
+
+[1mRun Parameters[0m
+  Num Workers:        2                   Itr:                1                   
+  Train Epochs:       5                   Batch Size:         64                  
+  Patience:           2                   Learning Rate:      0.0001              
+  Des:                HW2                 Loss:               MSE                 
+  Lradj:              type1               Use Amp:            0                   
+
+[1mGPU[0m
+  Use GPU:            1                   GPU:                0                   
+  Use Multi GPU:      0                   Devices:            0,1,2,3             
+
+[1mDe-stationary Projector Params[0m
+  P Hidden Dims:      128, 128            P Hidden Layers:    2                   
+
+Use CPU
+TRAINABLE_PARAMS 312824
+>>>>>>>start training : long_term_forecast_ctf_nocross_ChannelTokenFormerNoCross_ftM_sl96_pl96_dm128_nh8_el2_dl1_df256_bs64_use_norm1_ngt2_desHW2_seed2021_lr0.0001_0>>>>>>>>>>>>>>>>>>>>>>>>>>
+train 34369
+val 11425
+test 11425
+	iters: 100, epoch: 1 | loss: 0.4427338
+	speed: 0.1058s/iter; left time: 274.1906s
+	iters: 200, epoch: 1 | loss: 0.4369979
+	speed: 0.0923s/iter; left time: 229.8700s
+	iters: 300, epoch: 1 | loss: 0.4634926
+	speed: 0.0918s/iter; left time: 219.5697s
+	iters: 400, epoch: 1 | loss: 0.4694533
+	speed: 0.0921s/iter; left time: 211.0981s
+	iters: 500, epoch: 1 | loss: 0.4047071
+	speed: 0.0924s/iter; left time: 202.3546s
+Epoch: 1 cost time: 49.7796266078949
+Epoch: 1, Steps: 538 | Train Loss: 0.4442861 Vali Loss: 0.6945398
+Validation loss decreased (inf --> 0.694540).  Saving model ...
+Updating learning rate to 0.0001
+	iters: 100, epoch: 2 | loss: 0.4360326
+	speed: 0.1891s/iter; left time: 388.1481s
+	iters: 200, epoch: 2 | loss: 0.4308733
+	speed: 0.0927s/iter; left time: 181.0468s
+	iters: 300, epoch: 2 | loss: 0.4509129
+	speed: 0.0935s/iter; left time: 173.1799s
+	iters: 400, epoch: 2 | loss: 0.4308153
+	speed: 0.0931s/iter; left time: 163.1642s
+	iters: 500, epoch: 2 | loss: 0.4146414
+	speed: 0.0926s/iter; left time: 153.1321s
+Epoch: 2 cost time: 50.230647563934326
+Epoch: 2, Steps: 538 | Train Loss: 0.4348989 Vali Loss: 0.6951750
+EarlyStopping counter: 1 out of 2
+Updating learning rate to 5e-05
+	iters: 100, epoch: 3 | loss: 0.4055607
+	speed: 0.1924s/iter; left time: 291.4206s
+	iters: 200, epoch: 3 | loss: 0.4308139
+	speed: 0.0942s/iter; left time: 133.3040s
+	iters: 300, epoch: 3 | loss: 0.4160609
+	speed: 0.0951s/iter; left time: 125.1213s
+	iters: 400, epoch: 3 | loss: 0.4113253
+	speed: 0.0952s/iter; left time: 115.6413s
+	iters: 500, epoch: 3 | loss: 0.4087610
+	speed: 0.0937s/iter; left time: 104.5124s
+Epoch: 3 cost time: 51.19809532165527
+Epoch: 3, Steps: 538 | Train Loss: 0.4328578 Vali Loss: 0.6942963
+Validation loss decreased (0.694540 --> 0.694296).  Saving model ...
+Updating learning rate to 2.5e-05
+	iters: 100, epoch: 4 | loss: 0.4618897
+	speed: 0.1939s/iter; left time: 189.4747s
+	iters: 200, epoch: 4 | loss: 0.4491594
+	speed: 0.0936s/iter; left time: 82.0794s
+	iters: 300, epoch: 4 | loss: 0.4712844
+	speed: 0.0931s/iter; left time: 72.3691s
+	iters: 400, epoch: 4 | loss: 0.4796554
+	speed: 0.0983s/iter; left time: 66.5370s
+	iters: 500, epoch: 4 | loss: 0.4344938
+	speed: 0.1086s/iter; left time: 62.6728s
+Epoch: 4 cost time: 53.1014358997345
+Epoch: 4, Steps: 538 | Train Loss: 0.4324388 Vali Loss: 0.6934230
+Validation loss decreased (0.694296 --> 0.693423).  Saving model ...
+Updating learning rate to 1.25e-05
+	iters: 100, epoch: 5 | loss: 0.4031100
+	speed: 0.2420s/iter; left time: 106.2422s
+	iters: 200, epoch: 5 | loss: 0.4800096
+	speed: 0.1413s/iter; left time: 47.9154s
+	iters: 300, epoch: 5 | loss: 0.4289863
+	speed: 0.1286s/iter; left time: 30.7401s
+	iters: 400, epoch: 5 | loss: 0.4175926
+	speed: 0.1562s/iter; left time: 21.7122s
+	iters: 500, epoch: 5 | loss: 0.4113405
+	speed: 0.1662s/iter; left time: 6.4829s
+Epoch: 5 cost time: 78.08202457427979
+Epoch: 5, Steps: 538 | Train Loss: 0.4324131 Vali Loss: 0.6929666
+Validation loss decreased (0.693423 --> 0.692967).  Saving model ...
+Updating learning rate to 6.25e-06
+>>>>>>>testing : long_term_forecast_ctf_nocross_ChannelTokenFormerNoCross_ftM_sl96_pl96_dm128_nh8_el2_dl1_df256_bs64_use_norm1_ngt2_desHW2_seed2021_lr0.0001_0<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+test 11425
+Max sampling factor: 4
+test shape: (2857, 96, 7) (2857, 96, 7)
+inputs shape: (2857, 96, 7)
+Channel 1 - MSE: 1.357281, MAE: 0.822012, DTW: Not calculated
+Channel 2 - MSE: 0.285128, MAE: 0.412138, DTW: Not calculated
+Channel 3 - MSE: 1.445151, MAE: 0.842730, DTW: Not calculated
+Channel 4 - MSE: 0.238792, MAE: 0.372467, DTW: Not calculated
+Channel 5 - MSE: 0.659933, MAE: 0.622902, DTW: Not calculated
+Channel 6 - MSE: 0.127209, MAE: 0.270451, DTW: Not calculated
+Channel 7 - MSE: 0.028876, MAE: 0.126526, DTW: Not calculated
+CMSE: 0.591767
+CMAE: 0.495604

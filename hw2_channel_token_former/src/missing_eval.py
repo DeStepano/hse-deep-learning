@@ -1,4 +1,4 @@
-"""Evaluate trained CTF/PatchTST checkpoints under synthetic missingness."""
+"""Block-missing evaluation on the original 15-minute ETT1-practical grid."""
 
 import argparse
 import json
@@ -9,13 +9,15 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.preprocessing import StandardScaler
+from torch.utils.data import DataLoader
 
 
 def load_model(repo: Path, name: str, cfg: dict, device: str):
     sys.path.insert(0, str(repo))
-    if name.startswith("ChannelTokenFormer"):
+    if name == "ChannelTokenFormer":
         from models.ChannelTokenFormer import Model
+    elif name == "ChannelTokenFormer_missing":
+        from models.ChannelTokenFormer_missing import Model
     elif name == "PatchTST":
         from models.PatchTST import Model
     else:
@@ -25,6 +27,7 @@ def load_model(repo: Path, name: str, cfg: dict, device: str):
     cfg.setdefault("activation", "gelu")
     cfg.setdefault("output_attention", False)
     cfg.setdefault("embed", "timeF")
+    cfg.setdefault("keep_prob", 1.0)
     model = Model(SimpleNamespace(**cfg)).float().to(device)
     return model, cfg
 
@@ -41,44 +44,19 @@ def load_checkpoint(model, path: str, device: str):
     return model
 
 
-def make_windows(vals, seq_len, pred_len, start, stride=4):
-    x, y = [], []
-    for i in range(start, len(vals) - seq_len - pred_len + 1, stride):
-        x.append(vals[i:i + seq_len])
-        y.append(vals[i + seq_len:i + seq_len + pred_len])
-    return np.stack(x).astype(np.float32), np.stack(y).astype(np.float32)
-
-
-def evaluate(model, name, cfg, X, Y, rate, device, batch=64):
-    periods = [float(p) for p in cfg["sampling_periods"]]
-    min_p = min(periods)
-    losses, abs_losses, total = 0.0, 0.0, 0
-    torch.manual_seed(2021)
-    for i in range(0, len(X), batch):
-        xb = torch.from_numpy(X[i:i + batch]).to(device)
-        yb = torch.from_numpy(Y[i:i + batch]).to(device)
-        if rate > 0:
-            mask = torch.rand(xb.shape, device=device) > rate
-            mask[:, -16:, :] = True
-            xb = xb * mask.float()
-        b, l, c = xb.shape
-        x_mark = torch.zeros(b, l, 4, device=device)
-        dec = torch.zeros(b, cfg["label_len"] + cfg["pred_len"], c, device=device)
-        dec_mark = torch.zeros(b, cfg["label_len"] + cfg["pred_len"], 4, device=device)
-        with torch.no_grad():
-            out = model(xb, x_mark, dec, dec_mark)
-        out = out[:, -cfg["pred_len"]:, :]
+def block_mask(b, l, c, rate, device, block=16):
+    if rate <= 0:
+        return torch.ones(b, l, c, dtype=torch.bool, device=device)
+    mask = torch.ones(b, l, c, dtype=torch.bool, device=device)
+    n_blocks = max(1, int(round(rate * l / block)))
+    n_blocks = min(n_blocks, (l - 16) // block)
+    for i in range(b):
         for v in range(c):
-            factor = max(1, int(periods[v] / min_p))
-            if name.startswith("ChannelTokenFormer"):
-                pv = out[:, :cfg["pred_len"] // factor, v]
-            else:
-                pv = out[:, ::factor, v]
-            tv = yb[:, ::factor, v][:, :pv.shape[1]]
-            losses += float(((pv - tv) ** 2).sum().item())
-            abs_losses += float((pv - tv).abs().sum().item())
-            total += pv.numel()
-    return losses / max(total, 1), abs_losses / max(total, 1)
+            starts = torch.randperm((l - 16) // block, device=device)[:n_blocks] * block
+            for s in starts.tolist():
+                mask[i, s:s + block, v] = False
+    mask[:, -16:, :] = True
+    return mask
 
 
 def main():
@@ -93,34 +71,65 @@ def main():
     device = args.device
     if device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
+    sys.path.insert(0, str(repo))
+    from data_provider.data_loader import Dataset_ETT_minute
+    from utils.metrics_practical import metric
+
     runs = pd.read_csv(repo / args.runs)
-    runs = runs[runs.name.isin(["ctf_full", "patchtst"])]
+    runs = runs[runs.name.isin(["ctf_full", "ctf_missing", "patchtst"])]
     runs = runs[runs.checkpoint.notna() & (runs.checkpoint.astype(str) != "")]
     if len(runs) == 0:
-        raise SystemExit("no trained ctf_full/patchtst checkpoints in runs.csv")
-
-    df = pd.read_csv(repo / "dataset" / "ETTh1.csv")
-    vals = df.iloc[:, 1:].values.astype(np.float64)
-    n_train = 12 * 30 * 24
-    test_start = 12 * 30 * 24 + 4 * 30 * 24
-    scaler = StandardScaler().fit(vals[:n_train])
-    vals = scaler.transform(vals).astype(np.float32)
+        raise SystemExit("no trained checkpoints in runs.csv")
     cfg0 = json.loads(runs.iloc[0].config_json)
-    X, Y = make_windows(vals, cfg0["seq_len"], cfg0["pred_len"],
-                        test_start - cfg0["seq_len"], stride=4)
-    print("test windows", X.shape, Y.shape)
+    seq_len, label_len, pred_len = cfg0["seq_len"], cfg0["label_len"], cfg0["pred_len"]
+    dargs = SimpleNamespace(root_path=str(repo / "dataset"),
+                            data_path="ETT1_forward_fill.csv",
+                            seq_len=seq_len, label_len=label_len, pred_len=pred_len,
+                            features="M", target="OT", timeenc=1, freq="t")
+    ds = Dataset_ETT_minute(dargs, root_path=str(repo / "dataset"),
+                            flag="test", size=[seq_len, label_len, pred_len],
+                            features="M", target="OT", data_path="ETT1_forward_fill.csv",
+                            timeenc=1, freq="t")
+    loader = DataLoader(ds, batch_size=32, shuffle=False, num_workers=0)
+    print("test", len(ds), "windows")
     rates = [float(x) for x in args.rates.split(",")]
     rows = []
+    max_factor = int(max(cfg0["sampling_periods"]) / min(cfg0["sampling_periods"]))
     for _, r in runs.iterrows():
-        name_key = str(r["name"])
-        model_key = str(r["model"])
+        name_key, model_key = str(r["name"]), str(r["model"])
         cfg = json.loads(r.config_json)
         model, cfg = load_model(repo, model_key, cfg, device)
         model = load_checkpoint(model, str(repo / r["checkpoint"]), device)
         for rate in rates:
-            mse, mae = evaluate(model, model_key, cfg, X, Y, rate, device)
-            rows.append({"model": name_key, "rate": rate, "mse": mse, "mae": mae})
-            print(f"{name_key:12s} rate={rate:.1f} MSE={mse:.6f} MAE={mae:.6f}")
+            preds, trues = [], []
+            torch.manual_seed(2021)
+            with torch.no_grad():
+                for bx, by, bxm, bym in loader:
+                    idx = list(range(0, bx.shape[0], max_factor))
+                    bx, by, bxm, bym = bx[idx], by[idx], bxm[idx], bym[idx]
+                    bx = bx.float().to(device)
+                    by = by.float().to(device)
+                    bxm = bxm.float().to(device)
+                    bym = bym.float().to(device)
+                    observed = block_mask(bx.shape[0], bx.shape[1], bx.shape[2],
+                                          rate, device).to(device)
+                    bx_in = bx * observed.float()
+                    dec = torch.zeros_like(by[:, -pred_len:, :]).float()
+                    dec = torch.cat([by[:, :label_len, :], dec], dim=1).to(device)
+                    if model_key == "ChannelTokenFormer_missing":
+                        out = model(bx_in, bxm, dec, bym, observed)
+                    else:
+                        out = model(bx_in, bxm, dec, bym)
+                    out = out[:, -pred_len:, :]
+                    preds.append(out.detach().cpu().numpy())
+                    trues.append(by[:, -pred_len:, :].detach().cpu().numpy())
+            preds = np.concatenate(preds, axis=0)
+            trues = np.concatenate(trues, axis=0)
+            cmae, cmse = metric(preds, trues, cfg["sampling_periods"],
+                                model_name=model_key, features="M")
+            rows.append({"model": name_key, "rate": rate, "mse": cmse,
+                         "mae": cmae, "block": 16})
+            print(f"{name_key:12s} rate={rate:.1f} CMSE={cmse:.6f} CMAE={cmae:.6f}")
     pd.DataFrame(rows).to_csv(repo / args.out, index=False)
     print("wrote", repo / args.out)
 

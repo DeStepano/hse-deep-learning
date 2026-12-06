@@ -191,7 +191,7 @@ with open("/kaggle/working/model_smoke_ok.txt", "w") as f:
     (kdir / "model_smoke.ipynb").write_text(
         json.dumps(nb, ensure_ascii=False, indent=1))
     meta = {
-        "id": "lisalizka/hw1-edge-mtsc-model-smoke",
+        "id": "your-kaggle-username/hw1-edge-mtsc-model-smoke",
         "title": "hw1 edge mtsc model smoke",
         "code_file": "model_smoke.ipynb",
         "language": "python",
@@ -273,7 +273,7 @@ print("runner: OK")
     (kdir / "runner.ipynb").write_text(
         json.dumps(nb, ensure_ascii=False, indent=1))
     meta = {
-        "id": "lisalizka/hw1-edge-mtsc-run",
+        "id": "your-kaggle-username/hw1-edge-mtsc-run",
         "title": "hw1 edge mtsc run",
         "code_file": "runner.ipynb",
         "language": "python",
@@ -281,7 +281,7 @@ print("runner: OK")
         "is_private": True,
         "enable_gpu": True,
         "enable_internet": False,
-        "dataset_sources": ["lisalizka/hw1-edgemtsc-data"],
+        "dataset_sources": ["your-kaggle-username/hw1-edgemtsc-data"],
         "competition_sources": [],
         "kernel_sources": [],
         "model_sources": [],

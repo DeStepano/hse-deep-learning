@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
-FILES = ["prepare_data.py", "patch_nocross.py", "suite.py",
+FILES = ["patch_nocross.py", "suite.py",
          "missing_eval.py", "figures.py", "make_report.py"]
 
 
@@ -21,11 +21,14 @@ def code(text):
 
 def main():
     cells = [
-        md("""# ДЗ 2. ChannelTokenFormer на ETTh1
+        md("""# ДЗ 2. ChannelTokenFormer на ETT1-practical
+
+**Автор:** Демьянов Степан Тимофеевич, НИУ ВШЭ, 3 курс, 2026.
 
 Ноутбук запускает все эксперименты на Kaggle: клонирует официальный
-ChannelTokenFormer, готовит часовой ETTh1, обучает CTF и baseline'ы,
-выполняет абляции, тест с пропусками и собирает таблицы/графики.
+ChannelTokenFormer, использует исходную 15-минутную сетку ETT1-practical
+(загрузочные каналы — часовые, OT — 15 минут), обучает CTF и baseline'ы,
+выполняет абляции, тест с блочными пропусками и собирает таблицы/графики.
 """),
         code("""import os, sys, json, shutil, subprocess
 from pathlib import Path
@@ -45,9 +48,8 @@ print('torch:', torch.__version__, 'cuda:', torch.cuda.is_available())
         text = (SRC / name).read_text(encoding="utf-8")
         cells.append(code(f"%%writefile {name}\n" + text))
     cells += [
-        md("## 1. Данные и патч абляции\n"),
-        code("""!python prepare_data.py --repo .
-!python patch_nocross.py --repo .
+        md("## 1. Патч абляции\n"),
+        code("""!python patch_nocross.py --repo .
 """),
         md("## 2. Основные запуски\n"),
         code("""!python suite.py --repo . --out results --device auto

@@ -8,9 +8,9 @@ import pandas as pd
 
 LABELS = {
     "ctf_full": "CTF full",
-    "ctf_nomask": "CTF no patch-mask",
     "ctf_nocross": "CTF no cross-channel",
     "ctf_equalpatch": "CTF equal patches",
+    "ctf_missing": "CTF missing-aware",
     "patchtst": "PatchTST",
     "itransformer": "iTransformer",
     "dlinear": "DLinear",
@@ -57,11 +57,11 @@ def main():
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(8, 4.5))
-    ax.bar(range(len(runs)), runs.wall_time_s, color="#55a868", edgecolor="black", linewidth=0.5)
+    ax.bar(range(len(runs)), runs.total_runtime_s, color="#55a868", edgecolor="black", linewidth=0.5)
     ax.set_xticks(range(len(runs)))
     ax.set_xticklabels(runs.label, rotation=30, ha="right")
-    ax.set_ylabel("Wall time, s")
-    ax.set_title("Training time (10 epochs)")
+    ax.set_ylabel("Total runtime, s")
+    ax.set_title("Total runtime (training + evaluation)")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     fig.savefig(figs / "fig03_time.png", dpi=160, bbox_inches="tight")
@@ -82,7 +82,7 @@ def main():
         fig.savefig(figs / "fig04_missing.png", dpi=160, bbox_inches="tight")
         plt.close(fig)
 
-    ablation = runs[runs.name.isin(["ctf_full", "ctf_nocross", "ctf_equalpatch", "ctf_nomask"])]
+    ablation = runs[runs.name.isin(["ctf_full", "ctf_nocross", "ctf_equalpatch"])]
     if len(ablation):
         fig, ax = plt.subplots(figsize=(8, 4.5))
         ax.bar(range(len(ablation)), ablation.cmse, color="#c44e52",

@@ -3,4 +3,4 @@ results commit: 7327662
 audit-fix commit: 35e0715
 latest source/docs commit: 76fc405 (see tag `submission` for final HEAD)
 notebook sha256 at experiment code: a6ec891bea7f994724d6b1e170abc7749fc5bbcfda645916e140810dfa84f854
-kaggle run: https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu
+kaggle run: 

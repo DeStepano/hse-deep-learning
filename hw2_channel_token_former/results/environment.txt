@@ -1,0 +1,7 @@
+Platform: Kaggle CPU (no GPU)
+Python: 3.13
+PyTorch: Kaggle image (torch 2.x CPU)
+Training: 5 epochs, batch 64, Adam, lr 1e-4
+Seed: 2021
+Models: CTF, CTF-no-cross, CTF-equal-patch, CTF-missing, PatchTST, iTransformer, DLinear
+Data: ETT1_forward_fill.csv, original 15-minute grid

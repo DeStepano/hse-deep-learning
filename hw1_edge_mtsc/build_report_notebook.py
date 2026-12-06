@@ -43,8 +43,8 @@ def main():
 Полный код экспериментов и обучения — в `hw1_edge_mtsc.ipynb` / `src/`.
 
 Ссылки на Kaggle:
-* [Финальный публичный CPU-прогон (1 seed)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu)
-* [Smoke-проверка финальной версии](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-smoke)
+* [Финальный публичный CPU-прогон (1 seed)]()
+* [Smoke-проверка финальной версии]()
 """),
         md("## Вычислительная конфигурация\n"),
         code("print(open('results/environment.txt').read())"),

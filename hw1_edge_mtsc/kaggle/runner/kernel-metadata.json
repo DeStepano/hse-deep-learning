@@ -1,5 +1,5 @@
 {
- "id": "lisalizka/hw1-edge-mtsc-run",
+ "id": "your-kaggle-username/hw1-edge-mtsc-run",
  "title": "hw1 edge mtsc run",
  "code_file": "runner.ipynb",
  "language": "python",
@@ -8,7 +8,7 @@
  "enable_gpu": true,
  "enable_internet": false,
  "dataset_sources": [
-  "lisalizka/hw1-edgemtsc-data"
+  "your-kaggle-username/hw1-edgemtsc-data"
  ],
  "competition_sources": [],
  "kernel_sources": [],

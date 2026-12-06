@@ -14,11 +14,11 @@ import pandas as pd
 import torch
 
 BASE = {
-    "data": "ETTh1",
-    "data_path": "ETTh1.csv",
+    "data": "ETT1_forward_fill",
+    "data_path": "ETT1_forward_fill.csv",
     "features": "M",
     "target": "OT",
-    "freq": "h",
+    "freq": "t",
     "seq_len": 96,
     "label_len": 48,
     "pred_len": 96,
@@ -29,9 +29,9 @@ BASE = {
     "n_heads": 8,
     "dropout": 0.1,
     "factor": 3,
-    "batch_size": 32,
-    "train_epochs": 10,
-    "patience": 3,
+    "batch_size": 64,
+    "train_epochs": 5,
+    "patience": 2,
     "learning_rate": 1e-4,
     "enc_in": 7,
     "dec_in": 7,
@@ -39,17 +39,16 @@ BASE = {
     "patch_lens": [24, 24, 24, 24, 24, 24, 96],
     "sampling_periods": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.25],
     "num_global_tokens": 2,
-    "keep_prob": 0.85,
     "patch_len": 16,
     "use_norm": 1,
 }
 
 RUNS = [
     {"name": "ctf_full", "model": "ChannelTokenFormer"},
-    {"name": "ctf_nomask", "model": "ChannelTokenFormer", "keep_prob": 1.0},
     {"name": "ctf_nocross", "model": "ChannelTokenFormerNoCross"},
     {"name": "ctf_equalpatch", "model": "ChannelTokenFormer",
-     "patch_lens": [24] * 7, "sampling_periods": [1.0] * 7},
+     "patch_lens": [24] * 7},
+    {"name": "ctf_missing", "model": "ChannelTokenFormer_missing"},
     {"name": "patchtst", "model": "PatchTST"},
     {"name": "itransformer", "model": "iTransformer"},
     {"name": "dlinear", "model": "DLinear"},
@@ -90,7 +89,7 @@ def build_command(repo: Path, run: dict, cfg: dict, device: str) -> list:
         "--patch_lens", *[str(x) for x in cfg["patch_lens"]],
         "--sampling_periods", *[str(x) for x in cfg["sampling_periods"]],
         "--num_global_tokens", str(cfg["num_global_tokens"]),
-        "--keep_prob", str(cfg["keep_prob"]),
+        "--keep_prob", "1.0",
         "--use_norm", str(cfg["use_norm"]),
         "--checkpoints", str(repo / "checkpoints" / run["name"]),
         "--des", "HW2",
@@ -122,6 +121,11 @@ def parse_metrics(text: str):
     if not mses or not maes:
         return float("nan"), float("nan")
     return float(mses[-1]), float(maes[-1])
+
+
+def parse_params(text: str):
+    m = re.findall(r"TRAINABLE_PARAMS\s+(\d+)", text)
+    return int(m[-1]) if m else -1
 
 
 def main():
@@ -167,16 +171,21 @@ def main():
         wall = time.perf_counter() - t0
         text = log_path.read_text(encoding="utf-8", errors="ignore")
         cmse, cmae = parse_metrics(text)
-        ckpts = glob.glob(str(repo / "checkpoints" / run["name"] / "*" / "checkpoint.pth"))
-        ckpt = max(ckpts, key=os.path.getmtime) if ckpts else ""
-        params = checkpoint_params(ckpt) if ckpt else -1
+        params = parse_params(text)
+        if params < 0:
+            ckpts = glob.glob(str(repo / "checkpoints" / run["name"] / "*" / "checkpoint.pth"))
+            ckpt = max(ckpts, key=os.path.getmtime) if ckpts else ""
+            params = checkpoint_params(ckpt) if ckpt else -1
+        else:
+            ckpts = glob.glob(str(repo / "checkpoints" / run["name"] / "*" / "checkpoint.pth"))
+            ckpt = max(ckpts, key=os.path.getmtime) if ckpts else ""
         row = {
             "name": run["name"],
             "model": run["model"],
             "cmse": cmse,
             "cmae": cmae,
             "params": params,
-            "wall_time_s": wall,
+            "total_runtime_s": wall,
             "returncode": proc.returncode,
             "checkpoint": str(Path(ckpt).relative_to(repo)) if ckpt else "",
             "log": str(log_path.relative_to(repo)),
@@ -185,7 +194,7 @@ def main():
         rows.append(row)
         pd.DataFrame(rows).to_csv(out / "runs.csv", index=False)
         print(f"  rc={proc.returncode} CMSE={cmse:.6f} CMAE={cmae:.6f} "
-              f"params={params:,} time={wall:.1f}s")
+              f"params={params:,} runtime={wall:.1f}s")
     print(f"\nwrote {out / 'runs.csv'}")
 
 

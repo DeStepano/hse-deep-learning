@@ -2,9 +2,12 @@ __pycache__/
 *.pyc
 .venv/
 .ipynb_checkpoints/
-results/logs/
-checkpoints/
-*.pt
 *.zip
 .DS_Store
 kaggle_ckpts/
+kaggle_ckpts_v1/
+kaggle_ckpts_v2/
+kaggle_missing/
+kaggle_missing_v3/
+kaggle_missing_v4/
+kaggle_missing_train/
