@@ -8,13 +8,11 @@ kaggle/dataset/*.npy
 kaggle/dataset/*.ts
 kaggle/dataset/hw1_edge_mtsc.ipynb
 kaggle/*/smoke.ipynb
-kaggle/cpu_smoke/
-kaggle/full_smoke/
-kaggle/synth_probe/
-kaggle/corr_probe/
-kaggle/cpu_full/
-kaggle/cpu_full2/
-kaggle/final/
+!kaggle/final_smoke/smoke.ipynb
 
 # local temporary
 *.log
+
+.ipynb_checkpoints/
+*.zip
+*.bundle

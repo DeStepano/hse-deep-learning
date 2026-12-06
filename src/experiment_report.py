@@ -7,7 +7,7 @@
 # 2. число параметров уменьшается;
 # 3. latency на текущем устройстве и CPU уменьшается.
 #
-# Замеры делаются для EdgeMTSC-K13 на обоих корпусах, по всем seeds.
+# Замеры делаются для EdgeMTSC-K13; в финальном прогоне seed=42.
 
 # %%
 srp_records = []
@@ -65,14 +65,16 @@ srp_summary = srp_df.groupby("corpus").agg(
 srp_summary.to_csv(OUT_DIR / "srp_summary.csv", index=False)
 SRP_LAT_NAME = str(srp_summary["lat_device"].iloc[0]).upper()
 
-show = srp_summary.copy()
-for c in show.columns:
-    if c not in ("corpus", "train_params", "merged_params", "lat_device",
-                 "checkpoint", "all_match"):
+show_cols = ["corpus", "train_params", "merged_params", "param_reduction_pct",
+             "cpu_bs1_before_ms", "cpu_bs1_after_ms", "max_abs_output_diff",
+             "test_acc_before", "test_acc_after", "all_match"]
+show = srp_summary[show_cols].copy()
+for c in show_cols:
+    if c not in ("corpus", "train_params", "merged_params", "all_match"):
         show[c] = pd.to_numeric(show[c], errors="coerce").round(5)
 for c in ["train_params", "merged_params"]:
     show[c] = show[c].map(lambda x: f"{int(x):,}")
-print("SRP summary:")
+print("SRP summary (CPU latency):")
 display(show)
 
 # ---------- Fig 8: SRP params & latency ----------
@@ -82,8 +84,8 @@ width = 0.36
 for ax, (before_col, after_col, title, ylabel) in zip(
         axes,
         [("train_params", "merged_params", "Параметры", "Params"),
-         ("lat_bs1_before_ms", "lat_bs1_after_ms",
-          "Latency (batch=1)", "ms")]):
+         ("cpu_bs1_before_ms", "cpu_bs1_after_ms",
+          "CPU latency (batch=1)", "ms")]):
     ax.bar(x - width / 2, srp_summary[before_col], width,
            label="before SRP", color="#4c72b0", edgecolor="black", linewidth=0.5)
     ax.bar(x + width / 2, srp_summary[after_col], width,
@@ -109,7 +111,7 @@ plt.close(fig)
 # %% [markdown]
 # ## 10. Per-class F1: где именно выигрывает EdgeMTSC
 #
-# Усредняем вероятности по seeds и смотрим F1 по каждому классу.
+# Берём вероятности для seed=42 и смотрим F1 по каждому классу.
 # Для AWR классов 25, поэтому график читается как «профиль» ошибок.
 
 # %%
@@ -153,7 +155,7 @@ for ax, corpus_name in zip(axes, CORPORA):
     ax.set_ylim(0, 1.05)
     ax.set_xlabel("Class")
     ax.set_ylabel("F1")
-    ax.set_title(corpus_name + " (probabilities averaged over seeds)")
+    ax.set_title(corpus_name + " (seed=42)")
     ax.grid(axis="y", alpha=0.3)
     ax.legend(fontsize=8)
 fig.suptitle("Per-class F1: EdgeMTSC-K13 vs baseline", fontsize=12)
@@ -220,9 +222,9 @@ full_params = int(get_row("AWR", "EdgeMTSC-K13")["params"])
 mlp_params = int(get_row("AWR", "MLP")["params"])
 cnn_params = int(get_row("AWR", "CNN1D")["params"])
 ci_params = int(get_row("SyntheticCorr", "CI-CNN")["params"])
-full_time_awr = float(get_row("AWR", "EdgeMTSC-K13")["train_time_s_mean"])
-mlp_time_awr = float(get_row("AWR", "MLP")["train_time_s_mean"])
-cnn_time_awr = float(get_row("AWR", "CNN1D")["train_time_s_mean"])
+full_time_awr = float(get_row("AWR", "EdgeMTSC-K13")["fit_time_s_mean"])
+mlp_time_awr = float(get_row("AWR", "MLP")["fit_time_s_mean"])
+cnn_time_awr = float(get_row("AWR", "CNN1D")["fit_time_s_mean"])
 
 def _std_or_zero(corpus_name, model_name):
     v = acc_std(corpus_name, model_name)
@@ -270,19 +272,27 @@ lines.append(f"* **AWR:** Δ(полный − без IMP) = **{imp_awr:+.4f}** "
              "(1 seed; разброс не оценивается).\n")
 lines.append(f"* **Synthetic (multi-scale):** Δ(полный − без IMP) = **{imp_syn:+.4f}** "
              "(1 seed; разброс не оценивается).\n")
-lines.append(f"* **SyntheticCorr (inter-channel):** CI-CNN (полностью независимые каналы) = "
-             f"**{corr_ci:.4f}** при случайном уровне 0.3333; EdgeMTSC-K13 = **{corr_full:.4f}** "
+lines.append(f"* **SyntheticCorr (inter-channel):** CI-CNN (shared channel-wise encoder + mean pooling, "
+             "без явных обучаемых межканальных преобразований) = "
+             f"**{corr_ci:.4f}** (случайное угадывание 0.3333); EdgeMTSC-K13 = **{corr_full:.4f}** "
              f"(Δ = **{corr_full - corr_ci:+.4f}**). Δ(полный − без IMP) = {imp_corr:+.4f}.\n")
+lines.append(f"* **Диагностика SyntheticCorr:** UnivariateStatsLR = {diag_acc('UnivariateStatsLR'):.4f} "
+             f"(выше случайного 0.3333, но намного ниже 1.0), ChannelCorrLR = {diag_acc('ChannelCorrLR'):.4f}, "
+             f"CI-CNN-wide = {diag_acc('CI-CNN-wide'):.4f}. Основной сигнал о классе сосредоточен в "
+             "межканальных корреляциях; одномерные статистики дают лишь ограниченную информацию. "
+             "Широкая CI-CNN с сопоставимым числом параметров не достигает уровня channel-mixing моделей.\n")
 if corr_full - corr_ci > 0.1:
-    lines.append("На SyntheticCorr маргинальные распределения каналов одинаковы, поэтому CI-CNN не может "
-                 "использовать корреляции и остаётся около случайного уровня. EdgeMTSC, который смешивает каналы, "
-                 "резко выигрывает — это самое чистое подтверждение пользы межканальных связей в работе.\n")
+    lines.append("На SyntheticCorr маргинальные распределения каналов одинаковы по построению, а CI-CNN "
+                 "не имеет явных обучаемых межканальных преобразований. Его 0.44 выше случайного 0.333, "
+                 "но намного ниже 0.997 у EdgeMTSC. Mean pooling по каналам не является строгим "
+                 "доказательством невозможности использовать совместную структуру, но показывает, что "
+                 "без channel mixing качество падает очень сильно.\n")
 else:
-    lines.append("На SyntheticCorr разрыв между CI-CNN и EdgeMTSC оказался небольшим, то есть даже без явного "
-                 "смешивания каналов модель смогла найти полезные признаки. Это ограничение выбранной генерации.\n")
+    lines.append("На SyntheticCorr разрыв между CI-CNN и EdgeMTSC оказался небольшим; это ограничение выбранной генерации.\n")
 lines.append("Важно: в EdgeMTSC каналы смешиваются не только в IMP, но и в 1×1 `up_sample`-проекции, поэтому "
-             "абляция `noIMP` проверяет вклад именно IMP-блока, а не всех межканальных операций. "
-             "CI-CNN — это нижняя граница «совсем без межканальных связей».\n")
+             "абляция `noIMP` проверяет вклад именно IMP-блока, а не всех межканальных операций; это не "
+             "полностью channel-independent baseline. CI-CNN — приближённая нижняя граница без явных "
+             "обучаемых межканальных преобразований.\n")
 
 lines.append("\n### 11.3. Помогли ли разные временные масштабы?\n")
 lines.append(f"* **AWR:** полный K13 = {awr_full:.4f}; без мультимасштабных ветвей = {acc('AWR', 'EdgeMTSC-noMS'):.4f} "
@@ -291,24 +301,31 @@ lines.append(f"* **Synthetic (multi-scale):** полный K13 = {syn_full:.4f};
              f"(Δ = {ms_syn:+.4f}); K5 = {k5_syn:.4f}; K47 = {k47_syn:.4f}.\n")
 lines.append(f"* **SyntheticCorr:** полный K13 = {corr_full:.4f}; без мультимасштабных ветвей = {acc('SyntheticCorr', 'EdgeMTSC-noMS'):.4f} "
              f"(Δ = {ms_corr:+.4f}); K5 = {k5_corr:.4f}; K47 = {k47_corr:.4f}.\n")
-lines.append("Сравнение K5 → K13 → K47 показывает, важен ли размер receptive field; сравнение с noMS — важны ли "
-             "именно параллельные дилатированные ветви, а не только большое ядро. На AWR ряд короткий (144 отсчёта), "
-             "поэтому слишком большой K может быть избыточным; на Synthetic длинные и короткие компоненты специально "
-             "сосуществуют; на SyntheticCorr временная структура есть, но класс определяется корреляциями, поэтому "
-             "мультимасштабность там вторична.\n")
+lines.append("K47 лучше K13 на Synthetic, но K47 отличается и размером основного ядра, и конфигурацией "
+             "дилатированных ветвей; отдельной абляции `K47-noMS` нет. Поэтому нельзя однозначно разделить "
+             "вклад большого receptive field и параллельных ветвей, и вывод о пользе именно мультимасштабной "
+             "обработки остаётся ограниченным. На AWR ряд короткий (144 отсчёта), поэтому слишком большой K "
+             "может быть избыточным; на Synthetic длинные и короткие компоненты сосуществуют; на SyntheticCorr "
+             "класс определяется корреляциями, поэтому мультимасштабность там вторична.\n")
 
 lines.append("\n### 11.4. Качество vs параметры и время\n")
 lines.append(f"На AWR EdgeMTSC-K13 ({full_params:,} параметров) даёт {awr_full:.4f} против {awr_base:.4f} у лучшего бейзлайна. "
              f"MLP имеет {mlp_params:,} параметров, то есть EdgeMTSC примерно в {mlp_params / full_params:.1f} раза компактнее. "
-             f"По времени обучения EdgeMTSC ({full_time_awr:.1f} c) сопоставим с 1D-CNN ({cnn_time_awr:.1f} c) и заметно дороже MLP ({mlp_time_awr:.1f} c). "
+             f"По времени fit (train+val) EdgeMTSC ({full_time_awr:.1f} c) заметно дороже 1D-CNN ({cnn_time_awr:.1f} c) и MLP ({mlp_time_awr:.1f} c). "
              "После SRP число параметров и latency дополнительно уменьшаются, а выходы не меняются (max|Δout| порядка 1e-5). "
-             f"CI-CNN на SyntheticCorr имеет всего {ci_params:,} параметров, но не решает задачу — компактность не заменяет нужную индуктивную bias.\n")
+             f"CI-CNN на SyntheticCorr имеет всего {ci_params:,} параметров, но не достигает уровня channel-mixing моделей; "
+             "это не строгий тест на невозможность использовать совместную структуру, а свидетельство ограниченности mean pooling.\n")
 
 lines.append("\n### 11.5. Ограничения\n")
 lines.append("* Один реальный корпус (AWR) и два синтетических; выводы не претендуют на универсальность по всем 30 UEA-датасетам.\n")
 lines.append("* Основной прогон — 1 seed (42); error bars и статистические тесты не проводились, различия описательны.\n")
 lines.append("* AWR близок к насыщению (paper ≈ 0.983), поэтому различия в 0.5–1 п.п. малы и описательны; для статистических выводов нужны несколько seeds; синтетические корпуса нужны именно для контролируемой проверки механизмов.\n")
 lines.append("* Синтетические корпуса специально построены так, чтобы межканальные связи и мультимасштабность были полезны; это проверка «работает ли механизм, когда он нужен», а не оценка реального распределения задач.\n")
+lines.append("* CI-CNN — это shared channel-wise encoder с mean pooling: у него нет явных обучаемых межканальных преобразований, но pooling не доказывает невозможность использовать совместную структуру. Формулировки «на случайном уровне» к нему не применяются.\n")
+lines.append("* `noIMP` отключает IMP-блок, но 1×1 `up_sample` продолжает смешивать каналы; это абляция IMP, а не полностью channel-independent модель.\n")
+lines.append("* Для K47 нет отдельной абляции `K47-noMS`, поэтому вклад большого ядра и параллельных дилатированных ветвей не изолирован.\n")
+lines.append("* В финальном прогоне max|Δout| для SRP считался на 64 тестовых примерах; в коде теперь проверяется весь test и стоит assert `max_diff <= 1e-5`.\n")
+lines.append("* Loss в `histories.csv` финального прогона усреднялся по batch без учёта размера последнего batch; в коде это исправлено, accuracy/F1 не затронуты. `fit_time_s` — время train+validation.\n")
 
 lines.append("\n### 11.6. Итог по заданию\n")
 if imp_awr > 0.005:
@@ -319,9 +336,9 @@ else:
     imp_awr_text = "На AWR IMP-блок не дал выигрыша (Δ ≈ 0)"
 
 if corr_full - corr_ci > 0.1:
-    lines.append("**Межканальные связи полезны.** На SyntheticCorr полностью channel-independent CI-CNN остаётся "
-                 f"на уровне случайности ({corr_ci:.3f}), тогда как EdgeMTSC достигает {corr_full:.3f}. "
-                 f"{imp_awr_text}; на синтетике вклад IMP зависит от структуры данных.\n")
+    lines.append("**Межканальные связи полезны.** На SyntheticCorr CI-CNN без явных обучаемых межканальных "
+                 f"преобразований показывает {corr_ci:.3f} — выше случайного 0.333, но намного ниже "
+                 f"{corr_full:.3f} у EdgeMTSC. {imp_awr_text}; на синтетике вклад IMP зависит от структуры данных.\n")
 elif imp_awr > 0 or imp_syn > 0:
     lines.append("Межканальные связи **дают положительный эффект на части корпусов**: абляции без IMP местами хуже, "
                  "но на SyntheticCorr решающую роль играет не только IMP, а все межканальные операции (включая 1×1 up_sample).\n")
@@ -331,9 +348,10 @@ else:
                  "Для данной задачи информации в отдельных каналах оказалось достаточно.\n")
 
 if (k47_awr > k5_awr) or (k47_syn > k5_syn) or (ms_awr > 0) or (ms_syn > 0) or (ms_corr > 0):
-    lines.append("**Разные временные масштабы частично полезны.** Больший receptive field и/или мультимасштабные ветви "
-                 "улучшают качество на части корпусов, но эффект зависит от длины ряда и структуры паттернов: на коротком AWR "
-                 "большой K может быть избыточным, на Synthetic с длинными и короткими компонентами — полезнее.\n")
+    lines.append("**Есть признаки пользы разных масштабов, но механизм не изолирован.** K47 — лучший вариант на "
+                 "Synthetic, однако K47 отличается и размером ядра, и конфигурацией ветвей; `K47-noMS` не ставился. "
+                 "На AWR короткий ряд делает большой K избыточным, на Synthetic длинные и короткие компоненты "
+                 "сосуществуют. Утверждать доказанный вклад именно параллельных мультимасштабных ветвей нельзя.\n")
 else:
     lines.append("**Разные временные масштабы не дали устойчивого выигрыша:** абляция noMS и варианты K5/K47 не лучше K13 "
                  "в пределах разброса. Для данной задачи одного масштаба (K13) достаточно.\n")
@@ -349,11 +367,13 @@ else:
 lines.append("**Практический вывод.** " + awr_text +
              f" По сравнению с CNN1D EdgeMTSC больше по параметрам (~{full_params / cnn_params:.1f}×) и медленнее, "
              "поэтому «лёгкость» здесь относительна MLP и SRP, а не безусловна. "
-             "На Synthetic multi-scale лучший результат у K47 "
-             f"({k47_syn:.4f} против {k5_syn:.4f} у K5 и {syn_full:.4f} у K13), что подтверждает пользу большого/мультимасштабного receptive field. "
-             f"На SyntheticCorr channel-independent CI-CNN падает до {corr_ci:.4f}, а UnivariateStatsLR — до "
-             f"{diag_acc('UnivariateStatsLR'):.4f}, тогда как ChannelCorrLR даёт {diag_acc('ChannelCorrLR'):.4f}: "
-             "межканальные связи критичны, а одномерных статистик каналов недостаточно. "
+             "На Synthetic лучший результат у K47 "
+             f"({k47_syn:.4f} против {k5_syn:.4f} у K5 и {syn_full:.4f} у K13), но без `K47-noMS` нельзя "
+             "отделить вклад большого ядра от конфигурации ветвей; вывод о мультимасштабности ограничен. "
+             f"На SyntheticCorr CI-CNN без явных обучаемых межканальных преобразований даёт {corr_ci:.4f} "
+             f"(выше случайного 0.333), UnivariateStatsLR — {diag_acc('UnivariateStatsLR'):.4f}, "
+             f"а ChannelCorrLR — {diag_acc('ChannelCorrLR'):.4f}: основной сигнал в межканальных корреляциях, "
+             "но одномерные статистики не полностью бесполезны. "
              "Таким образом, идеи EdgeMTSC подтверждаются на AWR и на контролируемых синтетических корпусах, "
              "но выигрыш зависит от структуры данных; SRP стабильно сжимает модель и ускоряет инференс.\n")
 

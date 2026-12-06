@@ -73,7 +73,7 @@ def main():
             "Accuracy": acc_text,
             "Macro-F1": fmt(r["f1_macro_mean"]),
             "Параметры": fmt_int(r["params"]),
-            "Время обучения, с": fmt(r["train_time_s_mean"], 1),
+            "Fit time (train+val), с": fmt(r["fit_time_s_mean"], 1),
             "Пик GPU, ГБ": fmt(r["peak_gpu_mem_gb_mean"], 2),
         })
 
@@ -114,8 +114,7 @@ def main():
             "Параметры (train)": fmt_int(r["train_params"]),
             "Параметры (SRP)": fmt_int(r["merged_params"]),
             "Сжатие, %": fmt(r["param_reduction_pct"], 1),
-            "Latency bs1, мс": f"{fmt(lat_b, 3)} → {fmt(lat_a, 3)}",
-            "CPU bs1, мс": f"{fmt(cpu_b, 3)} → {fmt(cpu_a, 3)}",
+            "CPU latency bs=1, мс": f"{fmt(cpu_b, 3)} → {fmt(cpu_a, 3)}",
             "max|Δout|": f"{float(r['max_abs_output_diff']):.1e}",
             "Accuracy": f"{fmt(r['test_acc_before'])} → {fmt(r['test_acc_after'])}",
         })
@@ -182,31 +181,40 @@ def main():
    Позволяет проверить вклад мультимасштабных ветвей.
 3. **Synthetic inter-channel dependency** — контролируемый корпус, где маргинальные
    распределения каналов одинаковы, а класс задаётся только межканальной корреляцией
-   (общий сигнал / знакопеременные каналы / независимые каналы). Полностью
-   channel-independent модель здесь принципиально не работает.
+   (общий сигнал / знакопеременные каналы / независимые каналы). Модель без явных
+   обучаемых межканальных преобразований (CI-CNN) здесь сильно проигрывает.
+
+Источник AWR: UEA Multivariate Time Series Archive; Bagnall, A., Dau, H. A., Lines, J.,
+Flynn, M., Large, J., Bostrom, A., Southam, P., Keogh, E. (2018). *The UEA multivariate
+time series classification archive, 2018*. arXiv:1811.00075.
+<https://www.timeseriesclassification.com/>. Лицензия исходного корпуса — см.
+`data/LICENSE.md`; данные не перелицензируются как CC0.
 
 ## Модели и протокол
 
 * **Базовая модель:** MLP (flatten) и 1D-CNN; дополнительно **CI-CNN** —
-  полностью channel-independent baseline.
+  shared channel-wise encoder + mean pooling, без явных обучаемых межканальных
+  преобразований (не «полностью channel-independent» в строгом смысле).
 * **EdgeMTSC:** официальная архитектура (IMP + SKB + LKB + structural reparameterization),
   адаптированная для абляций.
-* **Абляции:** `EdgeMTSC-noIMP` (без межканального IMP-блока), `EdgeMTSC-noMS`
-  (без мультимасштабных дилатированных ветвей LKB), `EdgeMTSC-K5` / `K13` / `K47`.
+* **Абляции:** `EdgeMTSC-noIMP` (отключает IMP-блок; 1×1 `up_sample` всё ещё
+  смешивает каналы, поэтому это не полностью channel-independent модель),
+  `EdgeMTSC-noMS` (без мультимасштабных дилатированных ветвей LKB),
+  `EdgeMTSC-K5` / `K13` / `K47`.
 * Единый split 80/20 (seed 1234), нормализация по train, AdamW, 200 эпох,
   batch 16, LR выбирается на validation, 1 seed (42) — как в основной таблице EdgeMTSC.
 * Метрики: test accuracy, balanced accuracy, macro-F1, число параметров,
-  время обучения, latency (median; в этом прогоне — CPU), peak GPU memory (— на CPU).
+  время fit (train+validation), latency (median; в этом прогоне — CPU), peak GPU memory (— на CPU).
 * Прогон выполнен на Kaggle CPU (4 ядра): GPU-очередь Kaggle не отдала T4 за несколько часов,
   поэтому latency измерена на CPU; это не меняет сравнение качества и числа параметров.
 * **SRP:** проверка эквивалентности выходов до/после merge, сжатие параметров
-  и ускорение на GPU/CPU.
+  и ускорение; в этом прогоне измерялся CPU, GPU не использовался.
 
 ## Результаты
 
 ### Качество, параметры и время
 
-{md_table(summary_rows, ["Корпус", "Модель", "Accuracy", "Macro-F1", "Параметры", "Время обучения, с", "Пик GPU, ГБ"])}
+{md_table(summary_rows, ["Корпус", "Модель", "Accuracy", "Macro-F1", "Параметры", "Fit time (train+val), с", "Пик GPU, ГБ"])}
 
 ### Абляции
 
@@ -219,20 +227,24 @@ def main():
 {md_table(diag_rows, ["Модель", "Accuracy", "Что использует"]) if diag_rows else "_нет данных_"}
 
 `UnivariateStatsLR` видит только одномерные статистики каналов; `ChannelCorrLR` — только
-попарные корреляции; `CI-CNN`/`CI-CNN-wide` — channel-independent CNN. Если первые два
-показывают ~0.33 и ~1.0 соответственно, класс действительно определяется межканальными
-зависимостями, а не маргиналами каналов.
+попарные корреляции; `CI-CNN`/`CI-CNN-wide` — shared channel-wise CNN с mean pooling,
+без явных обучаемых межканальных преобразований. `UnivariateStatsLR = 0.39` выше
+случайного 0.333, но намного ниже `ChannelCorrLR = 1.0`; основной сигнал о классе
+сосредоточен в межканальных корреляциях. Mean pooling не доказывает невозможность
+использовать совместную структуру — это ограничение интерпретации.
 
 ### Structural reparameterization (EdgeMTSC-K13)
 
 Замеры latency в этом прогоне сделаны на CPU; после SRP параметры и latency уменьшаются,
 а выходы совпадают с точностью до 1e-6.
 
-{md_table(srp_rows, ["Корпус", "Параметры (train)", "Параметры (SRP)", "Сжатие, %", "Latency bs1, мс", "CPU bs1, мс", "max|Δout|", "Accuracy"])}
+{md_table(srp_rows, ["Корпус", "Параметры (train)", "Параметры (SRP)", "Сжатие, %", "CPU latency bs=1, мс", "max|Δout|", "Accuracy"])}
 
 `results/srp_checks.csv` показывает, что accuracy основной модели, accuracy checkpoint'а
 и accuracy до/после SRP совпадают (все `match=True`). `results/MANIFEST.json` фиксирует
 commit кода, seed, SHA256 notebook'а и checkpoint'ов и ссылку на Kaggle-запуск.
+`max|Δout|` в таблице — из финального прогона, где он считался на 64 тестовых примерах;
+в текущем коде `analyse_srp` использует весь test и требует `max_diff <= 1e-5`.
 
 ## Графики
 
@@ -261,14 +273,18 @@ commit кода, seed, SHA256 notebook'а и checkpoint'ов и ссылку н�
 1. Данные лежат в `data/` (сырые `.ts`); ноутбук ищет их в `/kaggle/input`, `data/` или cwd.
 2. Основной прогон: `lisalizka/hw1-edge-mtsc-final-cpu` (публичное Kaggle-ядро, CPU).
    Оно обучает все модели, сохраняет checkpoint'ы EdgeMTSC-K13, выполняет SRP на этих же
-   checkpoint'ах с проверкой `accuracy(SRP) == accuracy(main)`.
+   checkpoint'ах с проверкой `accuracy(SRP) == accuracy(main)`. Smoke-проверка:
+   `lisalizka/hw1-edge-mtsc-final-smoke`. Metadata финальных ядер лежат в
+   `kaggle/final_cpu/` и `kaggle/final_smoke/`; старые metadata помечены как исторические.
+   Сырые данные лежат в `data/`; приватный Kaggle dataset не обязателен для проверки.
 3. Локальная сборка ноутбука: `python build_notebook.py`; рендер отчёта:
-   `python build_report_notebook.py`.
+   `python build_report_notebook.py --execute` (без `--execute` создаётся только исходник без outputs).
 4. Обучение выполняется только на Kaggle (в этом прогоне — CPU; GPU-очередь была недоступна);
    локально никакой torch-код не запускался.
 
 Ссылки на Kaggle:
 * [основной CPU-прогон (публичный)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-cpu)
+* [smoke-проверка (публичная)](https://www.kaggle.com/code/lisalizka/hw1-edge-mtsc-final-smoke)
 """
 
     (ROOT / "README.md").write_text(readme, encoding="utf-8")

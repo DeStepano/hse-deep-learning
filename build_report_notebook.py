@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
-"""Build report.ipynb: a rendered report from results/ (no training, no torch)."""
+"""Build report.ipynb from results/ (no training, no torch).
 
+Without flags the builder writes the report source (code cells have no outputs).
+Use ``--execute`` to run the report and save outputs, producing a ready-to-read
+static report; this is how the committed report.ipynb was generated.
+"""
+
+import argparse
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -18,6 +26,12 @@ def code(text):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--execute", action="store_true",
+                        help="execute the built notebook with nbconvert and save outputs")
+    parser.add_argument("--timeout", type=int, default=300,
+                        help="per-cell execution timeout in seconds")
+    args = parser.parse_args()
     conclusion = (RES / "conclusion.md").read_text(encoding="utf-8") \
         if (RES / "conclusion.md").exists() else "_нет conclusion.md_"
     figures = sorted((RES / "figures").glob("fig*.png"))
@@ -41,7 +55,7 @@ def main():
 pd.set_option('display.max_rows', 100)
 summary = pd.read_csv('results/results_summary.csv')
 summary[['corpus','model','acc_mean','acc_std','f1_macro_mean',
-         'params','train_time_s_mean','peak_gpu_mem_gb_mean']]"""),
+         'params','fit_time_s_mean','peak_gpu_mem_gb_mean']]"""),
         md("## Абляции\n"),
         code("pd.read_csv('results/ablation_deltas.csv')"),
         md("## Structural reparameterization\n"),
@@ -74,6 +88,13 @@ summary[['corpus','model','acc_mean','acc_std','f1_macro_mean',
     out = ROOT / "report.ipynb"
     out.write_text(json.dumps(nb, ensure_ascii=False, indent=1))
     print(f"wrote {out} ({len(cells)} cells)")
+    if args.execute:
+        subprocess.run([
+            sys.executable, "-m", "jupyter", "nbconvert",
+            "--to", "notebook", "--execute", "--inplace",
+            f"--ExecutePreprocessor.timeout={args.timeout}", str(out),
+        ], check=True)
+        print(f"executed and saved outputs: {out}")
 
 
 if __name__ == "__main__":

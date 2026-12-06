@@ -2,6 +2,7 @@
 
 import copy
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -57,19 +58,22 @@ def make_loaders(d, batch_size=BATCH_SIZE, seed=42):
 @torch.no_grad()
 def evaluate(model, loader, device, criterion):
     model.eval()
-    losses, probs, targets = [], [], []
+    total_loss, total_n = 0.0, 0
+    probs, targets = [], []
     for xb, yb in loader:
         xb = xb.to(device, non_blocking=True)
         yb = yb.to(device, non_blocking=True)
         logits = model(xb)
-        losses.append(criterion(logits, yb).item())
+        batch_loss = criterion(logits, yb)
+        total_loss += float(batch_loss.item()) * yb.size(0)
+        total_n += int(yb.size(0))
         probs.append(torch.softmax(logits, dim=1).cpu().numpy())
         targets.append(yb.cpu().numpy())
     probs = np.concatenate(probs, axis=0)
     targets = np.concatenate(targets, axis=0)
     preds = probs.argmax(axis=1)
     return {
-        "loss": float(np.mean(losses)),
+        "loss": float(total_loss / max(total_n, 1)),
         "acc": float(accuracy_score(targets, preds)),
         "bacc": float(balanced_accuracy_score(targets, preds)),
         "f1_macro": float(f1_score(targets, preds, average="macro",
@@ -97,11 +101,12 @@ def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
     best_epoch = -1
     best_state = None
     history = []
-    t0 = time.perf_counter()
+    train_seconds, val_seconds = 0.0, 0.0
 
     for epoch in range(1, epochs + 1):
         model.train()
-        train_losses = []
+        train_loss_sum, train_n = 0.0, 0
+        t_train = time.perf_counter()
         for xb, yb in loaders["train"]:
             xb = xb.to(device, non_blocking=True)
             yb = yb.to(device, non_blocking=True)
@@ -110,12 +115,16 @@ def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
             loss = criterion(logits, yb)
             loss.backward()
             optimizer.step()
-            train_losses.append(loss.item())
+            train_loss_sum += float(loss.item()) * yb.size(0)
+            train_n += int(yb.size(0))
+        train_seconds += time.perf_counter() - t_train
 
+        t_val = time.perf_counter()
         val = evaluate(model, loaders["val"], device, criterion)
+        val_seconds += time.perf_counter() - t_val
         history.append({
             "epoch": epoch,
-            "train_loss": float(np.mean(train_losses)),
+            "train_loss": float(train_loss_sum / max(train_n, 1)),
             "val_loss": val["loss"],
             "val_acc": val["acc"],
         })
@@ -129,7 +138,7 @@ def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
                   f"val_acc={val['acc']:.4f} | val_loss={val['loss']:.4f}",
                   flush=True)
 
-    train_time = time.perf_counter() - t0
+    fit_time = train_seconds + val_seconds
     model.load_state_dict(best_state)
     model.to(device)
     val = evaluate(model, loaders["val"], device, criterion)
@@ -175,8 +184,10 @@ def train_model(name, model, loaders, device, lr, epochs, seed, corpus,
         "test_bacc": (test["bacc"] if test is not None else None),
         "test_f1_macro": (test["f1_macro"] if test is not None else None),
         "test_f1_micro": (test["f1_micro"] if test is not None else None),
-        "train_time_s": train_time,
-        "epoch_time_ms": 1000.0 * train_time / epochs,
+        "train_time_s": train_seconds,
+        "val_time_s": val_seconds,
+        "fit_time_s": fit_time,
+        "epoch_time_ms": 1000.0 * fit_time / max(epochs, 1),
         "peak_gpu_mem_gb": peak_mem,
         "history": history,
         "best_state": best_state if store_state else None,
@@ -230,7 +241,7 @@ def benchmark_latency_cpu(model, in_channels, seq_len,
 
 
 def analyse_srp(name, checkpoint_path, corpus, d, device, loaders, lr,
-                pred_dir=None, n_batches=64, main_test_acc=None):
+                pred_dir=None, main_test_acc=None):
     """Load the saved checkpoint, verify it matches the main run, then SRP."""
     ckpt = torch.load(checkpoint_path, map_location="cpu")
     state_dict = ckpt["state_dict"]
@@ -240,7 +251,7 @@ def analyse_srp(name, checkpoint_path, corpus, d, device, loaders, lr,
     model.to(device).eval()
     criterion = nn.CrossEntropyLoss()
 
-    x_sample = torch.from_numpy(d["X_te"][:n_batches]).float().to(device)
+    x_sample = torch.from_numpy(d["X_te"]).float().to(device)
     with torch.no_grad():
         out_before = model(x_sample).cpu()
 
@@ -260,6 +271,10 @@ def analyse_srp(name, checkpoint_path, corpus, d, device, loaders, lr,
     with torch.no_grad():
         out_after = merged(x_sample).cpu()
     max_diff = float((out_before - out_after).abs().max().item())
+    if max_diff > 1e-5:
+        raise AssertionError(
+            f"SRP output mismatch for {corpus}/{name}: "
+            f"max_abs_diff={max_diff:.3e}")
 
     params_after = count_parameters(merged)
     dev_after = benchmark_latency(merged, d["C"], d["L"], device,

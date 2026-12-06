@@ -175,6 +175,8 @@ summary = raw.groupby(["corpus", "model"], observed=True).agg(
     param_size_mb=("param_size_mb", "first"),
     train_time_s_mean=("train_time_s", "mean"),
     train_time_s_std=("train_time_s", "std"),
+    fit_time_s_mean=("fit_time_s", "mean"),
+    fit_time_s_std=("fit_time_s", "std"),
     epoch_time_ms_mean=("epoch_time_ms", "mean"),
     best_epoch_mean=("best_epoch", "mean"),
     peak_gpu_mem_gb_mean=("peak_gpu_mem_gb", "mean"),
@@ -186,7 +188,7 @@ summary = summary.sort_values(["corpus", "model"]).reset_index(drop=True)
 summary.to_csv(OUT_DIR / "results_summary.csv", index=False)
 
 fmt_cols = ["acc_mean", "acc_std", "bacc_mean", "f1_macro_mean", "f1_macro_std",
-            "val_acc_mean", "train_time_s_mean", "epoch_time_ms_mean"]
+            "val_acc_mean", "fit_time_s_mean", "epoch_time_ms_mean"]
 view = summary.copy()
 for c in fmt_cols:
     view[c] = view[c].round(4)
@@ -199,10 +201,10 @@ for corpus_name in CORPORA:
     print(f"\n=== {corpus_name} ===")
     sub = summary[summary.corpus == corpus_name].copy()
     show = sub[["model", "acc_mean", "acc_std", "f1_macro_mean",
-                "params", "param_size_mb", "train_time_s_mean",
+                "params", "param_size_mb", "fit_time_s_mean",
                 "peak_gpu_mem_gb_mean"]].copy()
     for c in ["acc_mean", "acc_std", "f1_macro_mean",
-              "train_time_s_mean", "peak_gpu_mem_gb_mean"]:
+              "fit_time_s_mean", "peak_gpu_mem_gb_mean"]:
         show[c] = pd.to_numeric(show[c], errors="coerce").round(4)
     show["params"] = show["params"].map(lambda x: f"{int(x):,}")
     display(show)

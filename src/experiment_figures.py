@@ -61,18 +61,18 @@ for col, corpus_name in enumerate(CORPORA):
     sub["model"] = pd.Categorical(sub["model"], categories=MODEL_ORDER, ordered=True)
     sub = sub.sort_values("model")
     ax = axes[0, col]
-    ax.bar(range(len(sub)), sub.train_time_s_mean,
-           yerr=sub.train_time_s_std.fillna(0), capsize=4,
+    ax.bar(range(len(sub)), sub.fit_time_s_mean,
+           yerr=sub.fit_time_s_std.fillna(0), capsize=4,
            color=[MODEL_COLORS[m] for m in sub.model],
            edgecolor="black", linewidth=0.5)
     ax.set_xticks(range(len(sub)))
     ax.set_xticklabels(sub.model, rotation=25, ha="right")
-    ax.set_ylabel("Train time, s (200 epochs)")
-    ax.set_title(f"{corpus_name}: время обучения")
+    ax.set_ylabel("Fit time, s (train+val, 200 epochs)")
+    ax.set_title(f"{corpus_name}: время fit (train+val)")
     ax.grid(axis="y", alpha=0.3)
     for i, (_, r) in enumerate(sub.iterrows()):
-        ax.text(i, r.train_time_s_mean + r.train_time_s_std + 1,
-                f"{r.train_time_s_mean:.1f}", ha="center", fontsize=8)
+        ax.text(i, r.fit_time_s_mean + r.fit_time_s_std + 1,
+                f"{r.fit_time_s_mean:.1f}", ha="center", fontsize=8)
 
     lat = latency_df[latency_df.corpus == corpus_name].copy()
     lat["model"] = pd.Categorical(lat["model"], categories=MODEL_ORDER, ordered=True)

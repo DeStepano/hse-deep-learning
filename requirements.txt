@@ -1,7 +1,8 @@
-# Kaggle image already contains these packages; versions used in the run are in results/environment.txt
-torch>=2.0
+# Kaggle CPU image used for the final run: Python 3.13.18, torch 2.11.0+cpu
 numpy
 pandas
 scikit-learn
 matplotlib
-nbformat
+torch==2.11.0
+jupyter
+nbconvert
