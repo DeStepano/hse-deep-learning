@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+results/logs/
+checkpoints/
+*.pt
+*.zip
+.DS_Store
+kaggle_ckpts/

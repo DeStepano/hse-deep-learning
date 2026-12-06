@@ -1,18 +1,6 @@
-.venv/
 __pycache__/
 *.pyc
 .DS_Store
-
-# Kaggle artifacts that are not sources
-kaggle/dataset/*.npy
-kaggle/dataset/*.ts
-kaggle/dataset/hw1_edge_mtsc.ipynb
-kaggle/*/smoke.ipynb
-!kaggle/final_smoke/smoke.ipynb
-
-# local temporary
-*.log
-
 .ipynb_checkpoints/
+.venv/
 *.zip
-*.bundle
