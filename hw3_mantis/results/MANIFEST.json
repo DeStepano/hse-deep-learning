@@ -1,0 +1,56 @@
+{
+  "project": "HW3 — Mantis as a frozen feature extractor on AWR",
+  "author": "Демьянов Степан Тимофеевич, НИУ ВШЭ, 3 курс, 2026",
+  "experiment_code_commit": "4a7eac7",
+  "results_commit": "4a7eac7",
+  "dataset": {
+    "name": "ArticularyWordRecognition (UEA)",
+    "n_train": 275,
+    "n_test": 300,
+    "n_channels": 9,
+    "seq_len": 144,
+    "n_classes": 25,
+    "split": "official train/test; model selection by stratified 5-fold CV on train"
+  },
+  "protocol": {
+    "seed": 42,
+    "folds": 5,
+    "fold_seed": 2026,
+    "encoder": "paris-noah/MantisV2 (frozen)",
+    "classifier": "StandardScaler + LogisticRegression(C=1.0)",
+    "baseline": "patch Transformer (patch=16, d_model=128, 2 layers, 4 heads)",
+    "selection_rule": "max mean CV accuracy; test not used",
+    "selected": {
+      "layer": 2,
+      "token": "cls_token",
+      "scale": "concat(512,256)"
+    }
+  },
+  "test_metrics": {
+    "mantis_accuracy": 0.9933333333333333,
+    "mantis_macro_f1": 0.9933217391304348,
+    "baseline_accuracy": 0.96,
+    "baseline_macro_f1": 0.959470639505422,
+    "mcnemar_exact_p": 0.00634765625,
+    "discordant_baseline_wrong_mantis_right": 11,
+    "discordant_baseline_right_mantis_wrong": 1
+  },
+  "sha256": {
+    "hw3_mantis.ipynb": "ca1563f82782befc22d7c9eb6bfc4702539be736d3d75d000e6b6ffb628dd8d1",
+    "report.ipynb": "3debf758b8cd41dfb1dce31cdeee9ed2164ef39b4c3300e7d768fce797866f57",
+    "data/ArticularyWordRecognition_TRAIN.ts": "40c54640f20aa094115a47ad1f4745f5adcc08a65085659a4a042aee1c32a6d5",
+    "data/ArticularyWordRecognition_TEST.ts": "b4431c96e04310c55b8f50b6f93b0e20cfa019a2d25ab2a5c844e5e0b1375995",
+    "checkpoints/transformer_baseline.pt": "a8f3cc63d7b657607876e5ffdd44f327711d84e1caff7d01687030cdfc038690",
+    "checkpoints/mantis_linear_probe.joblib": "90b25a10c1a9bbef49cc3cf2eb2f5be8d6c0a29bf2912b42376fad2ddac336db",
+    "results/features_best.npz": "4d5da2e05fc16a2260788db7f5311ec982525085e7520fc87a7770d7ccc9886b",
+    "results/results_summary.csv": "70e4d4e2db1ee9c2a460b1ab88e1b7200571324f1f063daca07ef620596934ae",
+    "results/layer_sweep.csv": "a516f1cc1b89b9c7a8297e475f260a1b592176c5f5a67c248bf3904730c9c342",
+    "results/token_ablation.csv": "fad1f60d9644203a9aec96407e35e506ee683037c193ee3fb1826b7106e6f704",
+    "results/scale_ablation.csv": "a148f9ac0cfe0a8fbabe07ffef222e2e7804479a92901a5c34881470d57aa096",
+    "results/test_predictions.csv": "55a7582b5edfaceebb5299b98f087e464f9999730615067929966f1fbda2b09f"
+  },
+  "kaggle": {
+    "run": "not linked in public materials",
+    "note": "executed on a private Kaggle CPU kernel; code and data are in this repository"
+  }
+}

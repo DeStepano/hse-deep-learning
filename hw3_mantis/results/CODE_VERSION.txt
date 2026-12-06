@@ -1,0 +1,7 @@
+experiment_code_commit=4a7eac7
+results_commit=4a7eac7
+submission_commit=4a7eac7 (manifest follows in the next commit)
+python=3.13.18
+torch=2.11.0+cpu
+seed=42
+folds=5
