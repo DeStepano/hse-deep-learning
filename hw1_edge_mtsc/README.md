@@ -17,7 +17,6 @@
 | `results/MANIFEST.json` | commit кода, seed, SHA256 notebook/checkpoint'ов, ссылка на запуск |
 | `results/srp_checks.csv` | доказательство `accuracy(main) == accuracy(SRP before merge)` |
 | `data/` | сырые `ArticularyWordRecognition_TRAIN.ts` / `_TEST.ts` и заметка о лицензии |
-| `kaggle/` | Runner-ядро и metadata для воспроизведения запуска на Kaggle |
 
 ## Вычислительная конфигурация
 
@@ -169,7 +168,7 @@ time series classification archive, 2018*. arXiv:1811.00075.
 
 `results/srp_checks.csv` показывает, что accuracy основной модели, accuracy checkpoint'а
 и accuracy до/после SRP совпадают (все `match=True`). `results/MANIFEST.json` фиксирует
-commit кода, seed, SHA256 notebook'а и checkpoint'ов и ссылку на Kaggle-запуск.
+commit кода, seed и SHA256 notebook'а и checkpoint'ов.
 `max|Δout|` в таблице — из финального прогона, где он считался на 64 тестовых примерах;
 в текущем коде `analyse_srp` использует весь test и требует `max_diff <= 1e-5`.
 
