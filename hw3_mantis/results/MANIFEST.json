@@ -52,5 +52,6 @@
   "kaggle": {
     "run": "not linked in public materials",
     "note": "executed on a private Kaggle CPU kernel; code and data are in this repository"
-  }
+  },
+  "submission_manifest_commit": "d25d822"
 }
