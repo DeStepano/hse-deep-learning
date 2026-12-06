@@ -51,11 +51,13 @@ def main():
         md("## Манифест воспроизводимости\n"),
         code("print(open('results/MANIFEST.json').read())"),
         md("## Сводная таблица\n"),
+        md("Один seed (42); `std` не рассчитывался. `fit_time_s` — время train+validation.\n"),
         code("""import pandas as pd
 pd.set_option('display.max_rows', 100)
 summary = pd.read_csv('results/results_summary.csv')
-summary[['corpus','model','acc_mean','acc_std','f1_macro_mean',
-         'params','fit_time_s_mean','peak_gpu_mem_gb_mean']]"""),
+summary[['corpus','model','acc_mean','f1_macro_mean',
+         'params','fit_time_s_mean','peak_gpu_mem_gb_mean']].rename(
+    columns={'fit_time_s_mean': 'fit_time_s'})"""),
         md("## Абляции\n"),
         code("pd.read_csv('results/ablation_deltas.csv')"),
         md("## Structural reparameterization\n"),
