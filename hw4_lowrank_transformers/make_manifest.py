@@ -58,6 +58,9 @@ def main():
         },
         "environment": config.get("environment", {}),
         "sanity": "results/compression_sanity.json",
+        "post_run_code_changes": "After the Kaggle run, only the fig03 title was changed "
+                                  "to remove a misleading 'low-rank' wording; no numerical "
+                                  "code or results were changed.",
         "sha256": files,
         "note": "Post-hoc SVD compression; no fine-tuning. "
                 "The experiment was run on a private Kaggle CPU kernel; "

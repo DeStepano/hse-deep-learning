@@ -1,0 +1,6 @@
+experiment_code_commit=1bcfa13
+results_commit=1bcfa13
+submission_commit=1bcfa13
+model={"n_channels": 9, "seq_len": 144, "patch_len": 8, "d_model": 96, "nhead": 4, "num_layers": 3, "dim_feedforward": 192, "dropout": 0.1}
+seeds=[42, 43, 44]
+device=cpu
