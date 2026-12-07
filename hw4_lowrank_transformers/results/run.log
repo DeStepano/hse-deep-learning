@@ -1,0 +1,49 @@
+dataset: {'name': 'ArticularyWordRecognition (UEA)', 'n_train': 220, 'n_validation': 55, 'n_test': 300, 'n_channels': 9, 'seq_len': 144, 'n_classes': 25, 'class_counts_train': [9, 8, 9, 9, 9, 9, 8, 9, 9, 9, 9, 9, 9, 8, 9, 9, 9, 9, 9, 9, 8, 9, 8, 9, 9], 'class_counts_validation': [2, 3, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 3, 2, 3, 2, 2], 'class_counts_test': [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12], 'source': 'ArticularyWordRecognition_TRAIN.ts'}
+
+===== seed 42 =====
+baseline val=0.9273 test=0.9033 params=235,897 fit=5.2s inference=61.97ms
+  uniform rank  4: val=0.0545 test=0.0867 params=134,521 attn=10,368
+  uniform rank  8: val=0.0727 test=0.1033 params=143,737 attn=19,584
+  uniform rank 12: val=0.1636 test=0.1933 params=152,953 attn=28,800
+  uniform rank 16: val=0.2727 test=0.3067 params=162,169 attn=38,016
+  uniform rank 24: val=0.6000 test=0.5633 params=180,601 attn=56,448
+  uniform rank 32: val=0.8000 test=0.7967 params=199,033 attn=74,880
+  uniform rank 40: val=0.9273 test=0.8667 params=217,465 attn=93,312
+  uniform rank 48: val=0.8727 test=0.8833 params=235,897 attn=111,744
+  uniform_16: val=0.2727 test=0.3067 params=162,169 attn=38,016
+  flow_8_16_24: val=0.1818 test=0.1833 params=162,169 attn=38,016
+  reverse_24_16_8: val=0.4909 test=0.4400 params=162,169 attn=38,016
+  uniform_8: val=0.0727 test=0.1033 params=143,737 attn=19,584
+  flow_4_8_12: val=0.1455 test=0.1200 params=143,737 attn=19,584
+
+===== seed 43 =====
+baseline val=0.9636 test=0.9400 params=235,897 fit=7.0s inference=61.26ms
+  uniform rank  4: val=0.0364 test=0.0400 params=134,521 attn=10,368
+  uniform rank  8: val=0.1091 test=0.0733 params=143,737 attn=19,584
+  uniform rank 12: val=0.1818 test=0.1200 params=152,953 attn=28,800
+  uniform rank 16: val=0.2364 test=0.2767 params=162,169 attn=38,016
+  uniform rank 24: val=0.7091 test=0.6667 params=180,601 attn=56,448
+  uniform rank 32: val=0.8909 test=0.8467 params=199,033 attn=74,880
+  uniform rank 40: val=0.9455 test=0.9267 params=217,465 attn=93,312
+  uniform rank 48: val=0.9636 test=0.9400 params=235,897 attn=111,744
+  uniform_16: val=0.2364 test=0.2767 params=162,169 attn=38,016
+  flow_8_16_24: val=0.1636 test=0.1500 params=162,169 attn=38,016
+  reverse_24_16_8: val=0.5091 test=0.4967 params=162,169 attn=38,016
+  uniform_8: val=0.1091 test=0.0733 params=143,737 attn=19,584
+  flow_4_8_12: val=0.0364 test=0.0433 params=143,737 attn=19,584
+
+===== seed 44 =====
+baseline val=0.9273 test=0.9400 params=235,897 fit=4.8s inference=68.34ms
+  uniform rank  4: val=0.0727 test=0.0633 params=134,521 attn=10,368
+  uniform rank  8: val=0.1091 test=0.1100 params=143,737 attn=19,584
+  uniform rank 12: val=0.2182 test=0.1633 params=152,953 attn=28,800
+  uniform rank 16: val=0.2909 test=0.2700 params=162,169 attn=38,016
+  uniform rank 24: val=0.4182 test=0.4667 params=180,601 attn=56,448
+  uniform rank 32: val=0.6364 test=0.6400 params=199,033 attn=74,880
+  uniform rank 40: val=0.8364 test=0.8467 params=217,465 attn=93,312
+  uniform rank 48: val=0.8909 test=0.9133 params=235,897 attn=111,744
+  uniform_16: val=0.2909 test=0.2700 params=162,169 attn=38,016
+  flow_8_16_24: val=0.1636 test=0.1367 params=162,169 attn=38,016
+  reverse_24_16_8: val=0.3636 test=0.3800 params=162,169 attn=38,016
+  uniform_8: val=0.1091 test=0.1100 params=143,737 attn=19,584
+  flow_4_8_12: val=0.0909 test=0.0933 params=143,737 attn=19,584

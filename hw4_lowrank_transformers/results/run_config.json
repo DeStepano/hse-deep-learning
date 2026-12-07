@@ -1,0 +1,178 @@
+{
+  "project": "HW4 — rank structure and low-rank compression of a time-series Transformer",
+  "data": {
+    "name": "ArticularyWordRecognition (UEA)",
+    "n_train": 220,
+    "n_validation": 55,
+    "n_test": 300,
+    "n_channels": 9,
+    "seq_len": 144,
+    "n_classes": 25,
+    "class_counts_train": [
+      9,
+      8,
+      9,
+      9,
+      9,
+      9,
+      8,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      8,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      8,
+      9,
+      8,
+      9,
+      9
+    ],
+    "class_counts_validation": [
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      3,
+      2,
+      3,
+      2,
+      2
+    ],
+    "class_counts_test": [
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12,
+      12
+    ],
+    "source": "ArticularyWordRecognition_TRAIN.ts"
+  },
+  "model": {
+    "n_channels": 9,
+    "seq_len": 144,
+    "patch_len": 8,
+    "d_model": 96,
+    "nhead": 4,
+    "num_layers": 3,
+    "dim_feedforward": 192,
+    "dropout": 0.1
+  },
+  "training": {
+    "max_epochs": 40,
+    "patience": 8,
+    "batch_size": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "split": "stratified 80/20 from official train",
+    "split_seed": 2026,
+    "selection": "validation only"
+  },
+  "rank": {
+    "epsilons": [
+      0.1,
+      0.01,
+      0.001,
+      0.0001
+    ],
+    "definition": "count(s_j/s_1 > epsilon)"
+  },
+  "compression": {
+    "target": "Q/K/V and output projections in every attention block",
+    "rank_sweep": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32,
+      40,
+      48
+    ],
+    "schedules": {
+      "uniform_16": [
+        16,
+        16,
+        16
+      ],
+      "flow_8_16_24": [
+        8,
+        16,
+        24
+      ],
+      "reverse_24_16_8": [
+        24,
+        16,
+        8
+      ],
+      "uniform_8": [
+        8,
+        8,
+        8
+      ],
+      "flow_4_8_12": [
+        4,
+        8,
+        12
+      ]
+    },
+    "note": "post-hoc truncated SVD; no fine-tuning"
+  },
+  "environment": {
+    "device": "cpu",
+    "torch": "2.11.0+cpu",
+    "cuda_available": false,
+    "python": "3.13.18",
+    "sklearn": "1.6.1",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3"
+  }
+}

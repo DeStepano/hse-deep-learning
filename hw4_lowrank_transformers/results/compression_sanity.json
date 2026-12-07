@@ -1,0 +1,7 @@
+{
+  "seed": 42,
+  "full_rank": 96,
+  "max_abs_logit_diff": 1.3113021850585938e-05,
+  "tolerance": 0.0001,
+  "passed": true
+}
