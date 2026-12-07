@@ -36,8 +36,8 @@
     "discordant_baseline_right_mantis_wrong": 1
   },
   "sha256": {
-    "hw3_mantis.ipynb": "c92f2f9f0b427f211b7b9ea5603a205ff265baf40ec37d72119d22ebdc75b668",
-    "report.ipynb": "3debf758b8cd41dfb1dce31cdeee9ed2164ef39b4c3300e7d768fce797866f57",
+    "hw3_mantis.ipynb": "b80e1fd3a7becbfa1632a187cc304c436a7db3c95252dc09cdcb8c5bf7d7bf91",
+    "report.ipynb": "7de119099ede0213dc554db9e3cbef2982fc34baab611a52d2a206a40002b7eb",
     "data/ArticularyWordRecognition_TRAIN.ts": "40c54640f20aa094115a47ad1f4745f5adcc08a65085659a4a042aee1c32a6d5",
     "data/ArticularyWordRecognition_TEST.ts": "b4431c96e04310c55b8f50b6f93b0e20cfa019a2d25ab2a5c844e5e0b1375995",
     "checkpoints/transformer_baseline.pt": "a8f3cc63d7b657607876e5ffdd44f327711d84e1caff7d01687030cdfc038690",
@@ -53,5 +53,7 @@
     "run": "not linked in public materials",
     "note": "executed on a private Kaggle CPU kernel; code and data are in this repository"
   },
-  "submission_manifest_commit": "d25d822"
+  "submission_manifest_commit": "d25d822",
+  "encoder_revision": "8f6ca35cb54ab14b120618943c6fca5ddf5a76a6",
+  "post_run_code_changes": "checkpoint revision pinned and report wording clarified; the numerical results come from the same checkpoint at this revision"
 }

@@ -1,6 +1,8 @@
 experiment_code_commit=4a7eac7
 results_commit=4a7eac7
 submission_manifest_commit=d25d822
+checkpoint_revision=8f6ca35cb54ab14b120618943c6fca5ddf5a76a6
+post_run_revision_pin=true
 python=3.13.18
 torch=2.11.0+cpu
 seed=42

@@ -35,7 +35,8 @@
       "combined"
     ],
     "classifier": "StandardScaler + LogisticRegression(C=1.0)",
-    "encoder_params": 4188672
+    "encoder_params": 4188672,
+    "checkpoint_revision": "8f6ca35cb54ab14b120618943c6fca5ddf5a76a6"
   },
   "selection": {
     "best_layer": 2,

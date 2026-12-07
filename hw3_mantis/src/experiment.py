@@ -174,11 +174,15 @@ def run_baseline(data, folds, device, results_dir, checkpoint_dir, seed=SEED):
     }
 
 
+MANTIS_CHECKPOINT = "paris-noah/MantisV2"
+MANTIS_REVISION = "8f6ca35cb54ab14b120618943c6fca5ddf5a76a6"
+
+
 def load_mantis_encoder(device):
     from mantis.architecture import MantisV2
     net = MantisV2(device=device, return_transf_layer=-1,
                    output_token="combined")
-    net = net.from_pretrained("paris-noah/MantisV2")
+    net = net.from_pretrained(MANTIS_CHECKPOINT, revision=MANTIS_REVISION)
     net.eval()
     return net
 
@@ -465,7 +469,8 @@ def run_all(root=".", device=None, seed=SEED):
         "baseline": {"patch_len": 16, "d_model": 128, "layers": 2,
                      "epochs_cv_max": 300, "patience": 40,
                      "final_epochs": baseline["final_epochs"]},
-        "mantis": {"checkpoint": "paris-noah/MantisV2",
+        "mantis": {"checkpoint": MANTIS_CHECKPOINT,
+                   "checkpoint_revision": MANTIS_REVISION,
                    "seq_len": 512, "layers": layers,
                    "token_modes": ["cls_token", "mean_token", "combined"],
                    "classifier": "StandardScaler + LogisticRegression(C=1.0)",
